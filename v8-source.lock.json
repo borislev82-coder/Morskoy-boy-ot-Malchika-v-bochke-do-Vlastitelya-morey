@@ -1,0 +1,1622 @@
+{
+  "archive": "battleship_test_v8_buoyancy.zip",
+  "sha256": "1aaf49d13e456ab0815b6bc7afda02b597cd10429fffbb3336931ada359110df",
+  "asset_count": 261,
+  "masks": [
+    {
+      "number": 1,
+      "mask": "0100/1111/0100"
+    },
+    {
+      "number": 2,
+      "mask": "11"
+    },
+    {
+      "number": 3,
+      "mask": "11/10"
+    },
+    {
+      "number": 4,
+      "mask": "1/1/1"
+    },
+    {
+      "number": 5,
+      "mask": "11/11"
+    },
+    {
+      "number": 6,
+      "mask": "1/1/1/1"
+    },
+    {
+      "number": 7,
+      "mask": "101/111"
+    },
+    {
+      "number": 8,
+      "mask": "111/010"
+    },
+    {
+      "number": 9,
+      "mask": "111/010/010"
+    },
+    {
+      "number": 10,
+      "mask": "110/111"
+    },
+    {
+      "number": 11,
+      "mask": "010/111/010"
+    },
+    {
+      "number": 12,
+      "mask": "11111"
+    },
+    {
+      "number": 13,
+      "mask": "111111"
+    },
+    {
+      "number": 14,
+      "mask": "11/11/11"
+    },
+    {
+      "number": 15,
+      "mask": "011/111/010"
+    },
+    {
+      "number": 16,
+      "mask": "1001/1111"
+    },
+    {
+      "number": 17,
+      "mask": "1"
+    },
+    {
+      "number": 21,
+      "mask": "110/111/110"
+    },
+    {
+      "number": 22,
+      "mask": "010/010/111/010/010"
+    },
+    {
+      "number": 23,
+      "mask": "1111111"
+    },
+    {
+      "number": 24,
+      "mask": "10001/11111"
+    },
+    {
+      "number": 25,
+      "mask": "101/111/111"
+    },
+    {
+      "number": 26,
+      "mask": "11/11/11/11"
+    },
+    {
+      "number": 27,
+      "mask": "10101/11111"
+    },
+    {
+      "number": 28,
+      "mask": "01110/11111"
+    },
+    {
+      "number": 29,
+      "mask": "0110/1111/0110"
+    },
+    {
+      "number": 30,
+      "mask": "111/111/111"
+    },
+    {
+      "number": 31,
+      "mask": "11/11/11/11/11"
+    },
+    {
+      "number": 32,
+      "mask": "1111/1111/0110"
+    },
+    {
+      "number": 33,
+      "mask": "1111/0110/1111"
+    },
+    {
+      "number": 34,
+      "mask": "111/111/111/111"
+    },
+    {
+      "number": 35,
+      "mask": "111111/111111"
+    },
+    {
+      "number": 36,
+      "mask": "1110/1111/1111/1110"
+    },
+    {
+      "number": 37,
+      "mask": "1111111/1111111"
+    },
+    {
+      "number": 38,
+      "mask": "1001/1111/1111/1111"
+    },
+    {
+      "number": 39,
+      "mask": "1111/1111/1111/1111"
+    },
+    {
+      "number": 40,
+      "mask": "11111111/11111111"
+    },
+    {
+      "number": 41,
+      "mask": "00100/01110/11111/01110/01110/00100"
+    },
+    {
+      "number": 42,
+      "mask": "111/111/111/111/111/111"
+    },
+    {
+      "number": 43,
+      "mask": "01010/01110/11111/01110/11111"
+    },
+    {
+      "number": 44,
+      "mask": "1001/1001/1111/0110/1111/1001/1001"
+    },
+    {
+      "number": 45,
+      "mask": "001100/111111/001100/111111/001100"
+    },
+    {
+      "number": 46,
+      "mask": "101/111/111/111/111/111/111"
+    },
+    {
+      "number": 47,
+      "mask": "001100/001100/111111/111111/001100/001100"
+    },
+    {
+      "number": 48,
+      "mask": "11111/10001/10001/10001/11111"
+    },
+    {
+      "number": 49,
+      "mask": "111111/100001/100001/100001/100001/111111"
+    },
+    {
+      "number": 50,
+      "mask": "1111/1111/1111/1111/1111"
+    }
+  ],
+  "profiles": {
+    "barrel": [
+      0.3,
+      1.0,
+      1.0,
+      0.7,
+      0.8,
+      -0.18,
+      0.405
+    ],
+    "boat": [
+      0.2,
+      0.85,
+      0.7,
+      0.65,
+      0.35,
+      -0.11,
+      0.13
+    ],
+    "sail": [
+      0.3,
+      0.6,
+      0.5,
+      0.55,
+      0.2,
+      -0.11,
+      0.13
+    ],
+    "whaleboat": [
+      0.25,
+      0.65,
+      0.55,
+      0.6,
+      0.2,
+      -0.11,
+      0.13
+    ],
+    "medium": [
+      0.35,
+      0.45,
+      0.35,
+      0.4,
+      0.12,
+      -0.14,
+      0.17
+    ],
+    "heavy": [
+      0.5,
+      0.2,
+      0.15,
+      0.2,
+      0.05,
+      -0.14,
+      0.17
+    ],
+    "platform": [
+      0.55,
+      0.08,
+      0.04,
+      0.05,
+      0.02,
+      -0.14,
+      0.17
+    ]
+  },
+  "files": [
+    {
+      "path": "README.txt",
+      "bytes": 2009,
+      "sha256": "b3a3ccad521cebd90e8993f6fbf036e03c3f01ec9c7cdf149fbbdbee68681a5d"
+    },
+    {
+      "path": "assets.js",
+      "bytes": 25979661,
+      "sha256": "6cd163dd233600975c0100ad150e632a0cd1ad21b27cf8b35e77eeee24d5ab45"
+    },
+    {
+      "path": "assets/materials.jpg",
+      "bytes": 597384,
+      "sha256": "303e00a99b7ec24591c200c61068d9e9bc80e8a3217869a637ace962469debcc"
+    },
+    {
+      "path": "assets/materials/armor_rust/albedo.png",
+      "bytes": 121503,
+      "sha256": "a6a1bdb914174d40eddb6700e73337a139c1e787fdfbda5aaa3ba4fd4f15e7ba"
+    },
+    {
+      "path": "assets/materials/armor_rust/height.png",
+      "bytes": 46886,
+      "sha256": "69d9578f969292949dc7844f01965f8a7046fceabda27e861ecf0fb30d4d3783"
+    },
+    {
+      "path": "assets/materials/armor_rust/normal.png",
+      "bytes": 149393,
+      "sha256": "07e9bac8a435d3f442514d6bd3373ae327354453d9f2def6bd52dfb72bef2187"
+    },
+    {
+      "path": "assets/materials/armor_rust/roughness.png",
+      "bytes": 26253,
+      "sha256": "efee41c84ace6692225a53930f7b58235ff22a001f9abbf41378b87c5191370b"
+    },
+    {
+      "path": "assets/materials/armor_rust/specular.png",
+      "bytes": 29455,
+      "sha256": "81cf2471ef9031eb5ee4a1cf3e5cd04631d6a7215608a5bbfc2ea65a8ed90faf"
+    },
+    {
+      "path": "assets/materials/armor_steel/albedo.png",
+      "bytes": 127545,
+      "sha256": "6e8639b88eb770354bfbc3ca848938df2c52eb00faf9b8b7d2e9096f1001ef29"
+    },
+    {
+      "path": "assets/materials/armor_steel/height.png",
+      "bytes": 45507,
+      "sha256": "49d72c2bbe537fa4c78d983d98dec61f8f226266d78ae6f690bca6dba936c68f"
+    },
+    {
+      "path": "assets/materials/armor_steel/normal.png",
+      "bytes": 143558,
+      "sha256": "8b2134f7d1f5dd8736c3d8cc910f9d9cd2159c866e1aaad3af79a9bcdd84f779"
+    },
+    {
+      "path": "assets/materials/armor_steel/roughness.png",
+      "bytes": 27646,
+      "sha256": "62c58204ae68dd50f0670077ae29624600dde66b74feb6c26e814edf9357dee5"
+    },
+    {
+      "path": "assets/materials/armor_steel/specular.png",
+      "bytes": 30912,
+      "sha256": "78bdb05fcb45aed59304a117891fed38e12d169ea93ed0a7aebfd5edfbd2224b"
+    },
+    {
+      "path": "assets/materials/atlas_albedo.png",
+      "bytes": 4284742,
+      "sha256": "46960e903cec133fb8ec2254fa93fec356e667d667ffc0d067141432b03a169a"
+    },
+    {
+      "path": "assets/materials/atlas_height_roughness_specular.png",
+      "bytes": 3361856,
+      "sha256": "1d81e137b90a988da790847322a1701ca02c5d2c7b4e375c19c5b886d77d12ef"
+    },
+    {
+      "path": "assets/materials/banner_blue/albedo.png",
+      "bytes": 129090,
+      "sha256": "7af9e31450b78cf67f8f8b8aad8db1e8abe15c725448449bd0ee7319b16f5900"
+    },
+    {
+      "path": "assets/materials/banner_blue/height.png",
+      "bytes": 37328,
+      "sha256": "554547dcac31f06fa4f9571c04bb48fc24c0e73e65bada304dbf46e6cab52713"
+    },
+    {
+      "path": "assets/materials/banner_blue/normal.png",
+      "bytes": 114842,
+      "sha256": "48afac6c1c5e19b8085adf627c9f5e1269ee3adf9876902e5f473047820f2990"
+    },
+    {
+      "path": "assets/materials/banner_blue/roughness.png",
+      "bytes": 28210,
+      "sha256": "5fdf71d8b04972d9cee9b6af2b9a32bd495593edd181f2852d1acbf4bb5ed5ae"
+    },
+    {
+      "path": "assets/materials/banner_blue/specular.png",
+      "bytes": 31600,
+      "sha256": "340d5106fffea5057a34fbd97aa551fd519fd31e9cc4f3a3d9a2d2328343e2e9"
+    },
+    {
+      "path": "assets/materials/barrel_banded/albedo.png",
+      "bytes": 127681,
+      "sha256": "d40732bd66b6a5a3df16950bcdd3942652f72d6a961f2f5a83519badb16e7778"
+    },
+    {
+      "path": "assets/materials/barrel_banded/height.png",
+      "bytes": 48064,
+      "sha256": "e016a2985a368899f1b755f3367a9a47ebe99181cf0836bb9b7db179002c08f4"
+    },
+    {
+      "path": "assets/materials/barrel_banded/normal.png",
+      "bytes": 150706,
+      "sha256": "04df08a2344e70a4d05a00fc3a17211b5fe7fe730b833086f2b60b87d6c04453"
+    },
+    {
+      "path": "assets/materials/barrel_banded/roughness.png",
+      "bytes": 27758,
+      "sha256": "f8fbbcb6379e89e9d22064c6267702a25d8ec816aee821e4035ce1e0cc90a633"
+    },
+    {
+      "path": "assets/materials/barrel_banded/specular.png",
+      "bytes": 31070,
+      "sha256": "fa7ac8a004fb3a8390fb6bd67e4cdfa994d0083b2d5b7199cc3baa698133c1be"
+    },
+    {
+      "path": "assets/materials/barrel_staves/albedo.png",
+      "bytes": 127484,
+      "sha256": "9bd5d1fb33062ec6a70cf5bca8ce525a92b38f89abb8f16a58a8743e02fa767c"
+    },
+    {
+      "path": "assets/materials/barrel_staves/height.png",
+      "bytes": 46645,
+      "sha256": "d84b2f28c7ccaf634893d4044615a047d2adbd3ea4383baecc6e6db9a7b6f637"
+    },
+    {
+      "path": "assets/materials/barrel_staves/normal.png",
+      "bytes": 147585,
+      "sha256": "ef6197680b7a9268377ec497b20b5b5cf9cacd0b8d81411f2d7caa2adefbd03a"
+    },
+    {
+      "path": "assets/materials/barrel_staves/roughness.png",
+      "bytes": 27605,
+      "sha256": "3878850baa373570e14e2e91edb0118326de4f6ca5a92b1c0e4122e375bc0006"
+    },
+    {
+      "path": "assets/materials/barrel_staves/specular.png",
+      "bytes": 30886,
+      "sha256": "4f3404c26a9fb4d64c17976ea36bdc36add919da0fd0cfc1e764ed1f58c16835"
+    },
+    {
+      "path": "assets/materials/canvas_aged/albedo.png",
+      "bytes": 158620,
+      "sha256": "e2aef7a4e5260debda498715f8381294a298a4d9332fec8f4c4cc0a643aa31b4"
+    },
+    {
+      "path": "assets/materials/canvas_aged/height.png",
+      "bytes": 50005,
+      "sha256": "86bafeece4f8a7df15dd519cfc3a42e9a1ec740c466a109652526311a94d2b82"
+    },
+    {
+      "path": "assets/materials/canvas_aged/normal.png",
+      "bytes": 156720,
+      "sha256": "3f94177006159155de8d14e7a8deb8782a13e80d0ec466e568a63e5d412fba6f"
+    },
+    {
+      "path": "assets/materials/canvas_aged/roughness.png",
+      "bytes": 35733,
+      "sha256": "0a179cd6541620e67b64a1607bf1e1e34918ab2dea55e5a5d08f94662a40b2a7"
+    },
+    {
+      "path": "assets/materials/canvas_aged/specular.png",
+      "bytes": 39828,
+      "sha256": "780929aec46fb200c61c20278f9d59f632be20c67eb32d8a6514608c844842ad"
+    },
+    {
+      "path": "assets/materials/canvas_plain/albedo.png",
+      "bytes": 162632,
+      "sha256": "844224d3a6c4f5a2634d90c1ad706545a58a5d3e0a25a7792d0664503416a7ca"
+    },
+    {
+      "path": "assets/materials/canvas_plain/height.png",
+      "bytes": 49404,
+      "sha256": "b70cc752a2685879dfa656ff970e86020c4097e987a52eeee4328b1deb6ad999"
+    },
+    {
+      "path": "assets/materials/canvas_plain/normal.png",
+      "bytes": 156133,
+      "sha256": "f2f90a24f0322abcb8ba81da5e1005ff4a454b3f994ddffc4fba4d1ce71a4df7"
+    },
+    {
+      "path": "assets/materials/canvas_plain/roughness.png",
+      "bytes": 36717,
+      "sha256": "dc67330a0a76fd44b6fee216d718626b8a1bccacb6c1fe2a89c8c1732ab32030"
+    },
+    {
+      "path": "assets/materials/canvas_plain/specular.png",
+      "bytes": 41011,
+      "sha256": "e39cebed3b8b56c1285e0613a94e3b3f020d0a78c6206936b22421556b96fb21"
+    },
+    {
+      "path": "assets/materials/copper_banded/albedo.png",
+      "bytes": 131775,
+      "sha256": "3b11edf15438cbe2ca9acb72e0ad8107d000da1868e3e0ed7105e94a6386d0d8"
+    },
+    {
+      "path": "assets/materials/copper_banded/height.png",
+      "bytes": 46594,
+      "sha256": "39e16977840b1264500c493dc622b138c1f635418aa64e307082115f7e2f38ce"
+    },
+    {
+      "path": "assets/materials/copper_banded/normal.png",
+      "bytes": 148050,
+      "sha256": "50a61c925a8649fb360352d56fc55b3e7eaebf6b9cd942acc637842d86377427"
+    },
+    {
+      "path": "assets/materials/copper_banded/roughness.png",
+      "bytes": 28316,
+      "sha256": "ca01665a15fa80782c799294e5df350cdf34a03a410369777c20b7152475d68b"
+    },
+    {
+      "path": "assets/materials/copper_banded/specular.png",
+      "bytes": 31724,
+      "sha256": "483a7e4158073f255e73b88e814f2505d06984436bd9a13d8d719e03f6ba8112"
+    },
+    {
+      "path": "assets/materials/copper_patina/albedo.png",
+      "bytes": 121590,
+      "sha256": "0bf5aaabb3d1c1f8399b88a0aef35ec1b92ec1ea41b0488aae2fc601fd560394"
+    },
+    {
+      "path": "assets/materials/copper_patina/height.png",
+      "bytes": 42519,
+      "sha256": "e10d4c8c9e931acf0a8fe682c35a8a37cd84406eb1e93f42fcd6321eeb3c6f22"
+    },
+    {
+      "path": "assets/materials/copper_patina/normal.png",
+      "bytes": 134038,
+      "sha256": "60bb3d14945ba78918bf93cfad9a7cd02706706a431e1a308c14d44b910d855f"
+    },
+    {
+      "path": "assets/materials/copper_patina/roughness.png",
+      "bytes": 26171,
+      "sha256": "b52931486ad230a6d74a9c79d1dcd7013673c6f6ca1018c8818dfc164345daff"
+    },
+    {
+      "path": "assets/materials/copper_patina/specular.png",
+      "bytes": 29320,
+      "sha256": "002725723c5c9ce434b52042e601ed140bcff0b4d9beba2bf9abb736e6573af0"
+    },
+    {
+      "path": "assets/materials/copper_rust/albedo.png",
+      "bytes": 130667,
+      "sha256": "efb7469ff405f25e7d8cf7711237d8990283a564eae670df2a3f202a1f8a5f9b"
+    },
+    {
+      "path": "assets/materials/copper_rust/height.png",
+      "bytes": 47933,
+      "sha256": "2ecb38d9c59e66ec07d3623fb9a0a548c5a3ac97296b5d0aeca43da60418dfd8"
+    },
+    {
+      "path": "assets/materials/copper_rust/normal.png",
+      "bytes": 153176,
+      "sha256": "86b3a4886e0ee1ee67a4825851a13b61f2b080b667068f9f3aad91f0bff4c2bb"
+    },
+    {
+      "path": "assets/materials/copper_rust/roughness.png",
+      "bytes": 27991,
+      "sha256": "763f67eb0047bcdd1df2accadb730451648b6992b1d8d777a7325aff9d60172b"
+    },
+    {
+      "path": "assets/materials/copper_rust/specular.png",
+      "bytes": 31334,
+      "sha256": "04656729e3258c68a41f6dea4a44ab65c2228ab41e20d1375e677b6395016c32"
+    },
+    {
+      "path": "assets/materials/deck_honey/albedo.png",
+      "bytes": 117618,
+      "sha256": "a6835846545a77efa16058889d14c7bbf2285e0dfec87a5ba1033d37bbfc1046"
+    },
+    {
+      "path": "assets/materials/deck_honey/height.png",
+      "bytes": 41277,
+      "sha256": "3c05b74ff9d81ac49da1c4a2bc5c62faf22d3154e79e9bf68d14180d003bf4f0"
+    },
+    {
+      "path": "assets/materials/deck_honey/normal.png",
+      "bytes": 129461,
+      "sha256": "38010d43aa6b8d6e826de1d7ce8463243febae6d3b8185ad38807c1704ab1649"
+    },
+    {
+      "path": "assets/materials/deck_honey/roughness.png",
+      "bytes": 25880,
+      "sha256": "60b49355b87d3256d765232724cdc2b127172664bcd2f39baa9d3aa6b53644cb"
+    },
+    {
+      "path": "assets/materials/deck_honey/specular.png",
+      "bytes": 28473,
+      "sha256": "12376742ea7d19e9c07123ae12d4cb67537609c0b2ea1be2c3922c169d78e51b"
+    },
+    {
+      "path": "assets/materials/deck_nails/albedo.png",
+      "bytes": 135079,
+      "sha256": "c6e69336a37658f2985151aaba741f9923b5f3644bdfb04f16ef9b7be08c7e2b"
+    },
+    {
+      "path": "assets/materials/deck_nails/height.png",
+      "bytes": 48141,
+      "sha256": "034f5c8aabd6b95e4676f9083a8ec70e2fe38dbceeec05ec5a7ac09bfd844a66"
+    },
+    {
+      "path": "assets/materials/deck_nails/normal.png",
+      "bytes": 149366,
+      "sha256": "ae8e1e30bb48d586609996f94b041a9a6d2bbacfa36af2d1be53d7304de185fe"
+    },
+    {
+      "path": "assets/materials/deck_nails/roughness.png",
+      "bytes": 29204,
+      "sha256": "a45501bcea8000abd521b2402e98d4e98cdbd354f54ccffae4a50a4219381e0d"
+    },
+    {
+      "path": "assets/materials/deck_nails/specular.png",
+      "bytes": 32629,
+      "sha256": "fc1d17ff6eb2d6a84a2630992070ec7ccb2422e55d0911a0037fa2552af7b83a"
+    },
+    {
+      "path": "assets/materials/deck_weathered/albedo.png",
+      "bytes": 125382,
+      "sha256": "87146982400efc15ba9daf9df50cb2a5cefd045ea68d1453ea012972282b1fb6"
+    },
+    {
+      "path": "assets/materials/deck_weathered/height.png",
+      "bytes": 44948,
+      "sha256": "717c6e1582f2be48bc132bd08c37a19b2d00494bf8e349b420246d07ed306bb6"
+    },
+    {
+      "path": "assets/materials/deck_weathered/normal.png",
+      "bytes": 140502,
+      "sha256": "28b7cea7dc5c264abc0cbd468f5e81322610ecadf3a6c75018b8f1f3869c2f94"
+    },
+    {
+      "path": "assets/materials/deck_weathered/roughness.png",
+      "bytes": 27094,
+      "sha256": "597052059623c3bd4536b101b52b6f283299ca6406548ad45982871229094598"
+    },
+    {
+      "path": "assets/materials/deck_weathered/specular.png",
+      "bytes": 29997,
+      "sha256": "cf6a1543a8ac96a4c4da226b70cae54d3cf2dea3184ac5c9d0524a3f142eb91b"
+    },
+    {
+      "path": "assets/materials/iron_cast/albedo.png",
+      "bytes": 135105,
+      "sha256": "9b134867f8eaa823b3c9035169ea2f4d154e4990be7922a83fdee5940862b6d3"
+    },
+    {
+      "path": "assets/materials/iron_cast/height.png",
+      "bytes": 50404,
+      "sha256": "85b832cd8745df2edced7728ba55516f55412b28fb1a6c958c91183f83cec868"
+    },
+    {
+      "path": "assets/materials/iron_cast/normal.png",
+      "bytes": 160611,
+      "sha256": "3541cd322875ba73549edd27dfded30e5e96801ebbf069f9f6deaffd460b3b43"
+    },
+    {
+      "path": "assets/materials/iron_cast/roughness.png",
+      "bytes": 29219,
+      "sha256": "ed494e1740dd2b7449dd7454014655e09fc58b0e3ab7e91998797bd5e7d67ed5"
+    },
+    {
+      "path": "assets/materials/iron_cast/specular.png",
+      "bytes": 32813,
+      "sha256": "4282984c3df38a729a52b5419bbb5e8fd260a96163204b8dc90e16299cd08027"
+    },
+    {
+      "path": "assets/materials/iron_hoops/albedo.png",
+      "bytes": 124139,
+      "sha256": "1c7225e7f91c270680eb0aaee672d491f49bdfcddfeb23c66af5febac9f56001"
+    },
+    {
+      "path": "assets/materials/iron_hoops/height.png",
+      "bytes": 45629,
+      "sha256": "84cb799f83d94ff523f9a2085c7a6ff3be6608195ef99e329586b415d789afa3"
+    },
+    {
+      "path": "assets/materials/iron_hoops/normal.png",
+      "bytes": 143243,
+      "sha256": "cb7c014814d439f3b1fde73888493d076b9225dcb4026430f9987e3c57cad98c"
+    },
+    {
+      "path": "assets/materials/iron_hoops/roughness.png",
+      "bytes": 27205,
+      "sha256": "3da938b0bec90bbd6a27d5e92656311c3509211b32464e13619be18735cc1522"
+    },
+    {
+      "path": "assets/materials/iron_hoops/specular.png",
+      "bytes": 30601,
+      "sha256": "4e853f8aa10bb1a9e35085fa3cdfd8923fe761547776aa37f3e4648b19c27c54"
+    },
+    {
+      "path": "assets/materials/iron_rough/albedo.png",
+      "bytes": 136772,
+      "sha256": "506147a60849b01ca64d1a4d90389421b42aabf161b4edcb7bc7f53ecda18177"
+    },
+    {
+      "path": "assets/materials/iron_rough/height.png",
+      "bytes": 50882,
+      "sha256": "f2c069acc25e863165ea9b22359443d8c28bc3fa015698b33d393db6fb2615b5"
+    },
+    {
+      "path": "assets/materials/iron_rough/normal.png",
+      "bytes": 161842,
+      "sha256": "22fb49cbe2fd9d84a84c6370798dd3864accb12a0a19b2524764be66896a071d"
+    },
+    {
+      "path": "assets/materials/iron_rough/roughness.png",
+      "bytes": 29591,
+      "sha256": "be5854f27c3a3272563d30f22c4bb8b77fb604bdf2bc8cd8e1290e45d418d2ef"
+    },
+    {
+      "path": "assets/materials/iron_rough/specular.png",
+      "bytes": 33250,
+      "sha256": "f1aa5b529ed4bd7f84ef15f2bc7ce0fff9f251fbf4d4227081cefa241d99653f"
+    },
+    {
+      "path": "assets/materials/iron_rust/albedo.png",
+      "bytes": 120639,
+      "sha256": "99621969ef55dba46b4fecd1d7cf7a4347714ce94c72caadfeb5dd3d7d4ad41e"
+    },
+    {
+      "path": "assets/materials/iron_rust/height.png",
+      "bytes": 46616,
+      "sha256": "9bd28e9ea616f40a721005e6482a6f5ee890aad24b10036cbe5facb8f4071589"
+    },
+    {
+      "path": "assets/materials/iron_rust/normal.png",
+      "bytes": 147811,
+      "sha256": "24c7be36bad4a840949a0682082a9b01586304b7bb268c65a39155732cb9551e"
+    },
+    {
+      "path": "assets/materials/iron_rust/roughness.png",
+      "bytes": 26085,
+      "sha256": "04e74f80c14796605a954426a4222b43a2d6ecd496200a56f272f880e83cbef0"
+    },
+    {
+      "path": "assets/materials/iron_rust/specular.png",
+      "bytes": 29223,
+      "sha256": "9d3b37e7bde74aa5261c9c1ac85ec7af0747b3c8cf3070c0e49f88a1bc5407c4"
+    },
+    {
+      "path": "assets/materials/leather/albedo.png",
+      "bytes": 133090,
+      "sha256": "4c7fc761b3e85a3af55be5b1228ce666f18e216894b9489bd7cfe65dbc43e9b2"
+    },
+    {
+      "path": "assets/materials/leather/height.png",
+      "bytes": 41691,
+      "sha256": "771644d8845d3daedffe077a9169250fd62337e17e866df214bf8cc63a03320c"
+    },
+    {
+      "path": "assets/materials/leather/normal.png",
+      "bytes": 132030,
+      "sha256": "9b72503fd71a5c86576895b8845e45735633c9ec59a6c4bef9d46e6bdb8d1488"
+    },
+    {
+      "path": "assets/materials/leather/roughness.png",
+      "bytes": 28813,
+      "sha256": "1f26dfd571850b6a00b3e3a520fef91abe1b5980011b558a789b948c4aedd610"
+    },
+    {
+      "path": "assets/materials/leather/specular.png",
+      "bytes": 32146,
+      "sha256": "13eed153065e054b30358b3920d7bf655348a6abf1025f362d29c57d02201841"
+    },
+    {
+      "path": "assets/materials/linen/albedo.png",
+      "bytes": 159330,
+      "sha256": "dc07f1f3df245a35f26498e7d736454667c5c3632b0169465c064207a2213d42"
+    },
+    {
+      "path": "assets/materials/linen/height.png",
+      "bytes": 48082,
+      "sha256": "0e47b807b46e8a325ac19db46d1ccecc378ecfaec3db3c01c7cc4aa32514298c"
+    },
+    {
+      "path": "assets/materials/linen/normal.png",
+      "bytes": 151848,
+      "sha256": "d226bde3fdebc45e786ec3989670bb3528d5afb7eeb1011d0ac189bc1dc7e472"
+    },
+    {
+      "path": "assets/materials/linen/roughness.png",
+      "bytes": 35555,
+      "sha256": "d775791a790dfaa82b398011fb2c603b07eb4e7822482d26a9592d22c0d00bc9"
+    },
+    {
+      "path": "assets/materials/linen/specular.png",
+      "bytes": 39712,
+      "sha256": "96d681bcf53e0935cc213778c89db2780a338ff5388a6526a6412d430ba7c479"
+    },
+    {
+      "path": "assets/materials/manifest.json",
+      "bytes": 5056,
+      "sha256": "80d536870bc36c1df38d97b9eb970698d0d824e84dd204c838bf0fdb1eaa2b66"
+    },
+    {
+      "path": "assets/materials/navy_worn/albedo.png",
+      "bytes": 114716,
+      "sha256": "b560ed6baf95fd91e53c5932958c215333d84ca6d097c1b37351b5c333c095d9"
+    },
+    {
+      "path": "assets/materials/navy_worn/height.png",
+      "bytes": 40261,
+      "sha256": "049e167e234a6b166fbb16964c9f1d0322228fc69999f9830a76f37140e35f60"
+    },
+    {
+      "path": "assets/materials/navy_worn/normal.png",
+      "bytes": 127616,
+      "sha256": "4c1f41dd9ec51a947f561f3c49141f2350e85bd11983d38e5a87bce68f6dcfd5"
+    },
+    {
+      "path": "assets/materials/navy_worn/roughness.png",
+      "bytes": 25415,
+      "sha256": "235a1fcf40ba916678c641fc321af2b4f87eb1f0f090cf84244a5bd1fef402fc"
+    },
+    {
+      "path": "assets/materials/navy_worn/specular.png",
+      "bytes": 27952,
+      "sha256": "827f1249188f77c2bdd77886c6a59d54e11357c61575ccaa35f07ab7dd16639c"
+    },
+    {
+      "path": "assets/materials/oak_black/albedo.png",
+      "bytes": 108359,
+      "sha256": "4bc4f179b21b8a2dd425fe4b5c5db8c244bfdcd0ef72ab0bf13bd455b5369f83"
+    },
+    {
+      "path": "assets/materials/oak_black/height.png",
+      "bytes": 39710,
+      "sha256": "6c81a02287a86c0cf6598ddfe440d299e0a580c6a3d7c3501e8d732136059afc"
+    },
+    {
+      "path": "assets/materials/oak_black/normal.png",
+      "bytes": 125515,
+      "sha256": "77b55c7d540f0ab81afa3b7c5c1c9f00cf938ef3b8fbe43bdae484f5d40d952f"
+    },
+    {
+      "path": "assets/materials/oak_black/roughness.png",
+      "bytes": 24383,
+      "sha256": "3c124fe8e517b601fee6a6cc03eecb0439bbf778c0fd9da0481afdee6e849d52"
+    },
+    {
+      "path": "assets/materials/oak_black/specular.png",
+      "bytes": 26858,
+      "sha256": "d0881f7dc65c1473bc4c6855a2f8ab805bc369ce262ef79d022b50bb6cde4a82"
+    },
+    {
+      "path": "assets/materials/oak_dark/albedo.png",
+      "bytes": 112824,
+      "sha256": "6b41091156647baa242832037ad6989da553426a9adb5358ee199c1c430a8de3"
+    },
+    {
+      "path": "assets/materials/oak_dark/height.png",
+      "bytes": 43173,
+      "sha256": "cc9db33c7b8a6084368ec8d478dda6dbe3b93666f2ed155c8c721fb4b78be665"
+    },
+    {
+      "path": "assets/materials/oak_dark/normal.png",
+      "bytes": 136446,
+      "sha256": "1905e8d7a38a3ca93cc01c5820cd7fb46ea5b4f3a0ae6110ec6a137d207b67cf"
+    },
+    {
+      "path": "assets/materials/oak_dark/roughness.png",
+      "bytes": 24887,
+      "sha256": "3d6ff4584c91d3926fa4e106156d045b217f51893083edfddbb138a9ce0d787e"
+    },
+    {
+      "path": "assets/materials/oak_dark/specular.png",
+      "bytes": 27529,
+      "sha256": "ea7ea08704613f97a235ac3cd4b1b6a2a58d02b26ec186d1612c6fe8770e6eb5"
+    },
+    {
+      "path": "assets/materials/oak_tar/albedo.png",
+      "bytes": 111921,
+      "sha256": "f7cd2000cf12b8b9b86db3416a135fadb441eebcb4f29cddcc9228a3cecf1822"
+    },
+    {
+      "path": "assets/materials/oak_tar/height.png",
+      "bytes": 41465,
+      "sha256": "e63fac429627d92440c0a4ed704aa6bb3e671ed1aed5ee7c945b327b1fa026f1"
+    },
+    {
+      "path": "assets/materials/oak_tar/normal.png",
+      "bytes": 130753,
+      "sha256": "b8e1ac89ea232c8afe93a872ea0144af9882df6ccd0a61762b77ac23b0a7f445"
+    },
+    {
+      "path": "assets/materials/oak_tar/roughness.png",
+      "bytes": 24930,
+      "sha256": "6c41542e16ce9b853923d95edc2b3050dc902daa78fa9ecf8a5c4daf3032fde9"
+    },
+    {
+      "path": "assets/materials/oak_tar/specular.png",
+      "bytes": 27693,
+      "sha256": "9655efb7a55e3a8d73320b42386bbb8b04de7c26ba87da2be58d4a930c178765"
+    },
+    {
+      "path": "assets/materials/oak_warm/albedo.png",
+      "bytes": 121023,
+      "sha256": "8853680d4735dbe7626675e9a6781b57c397c21baecf54f6658d227f417787b0"
+    },
+    {
+      "path": "assets/materials/oak_warm/height.png",
+      "bytes": 44399,
+      "sha256": "b4ba4a1d934f5e13758cb32cfe332904e825f5eca227221c9e3e140b39889af2"
+    },
+    {
+      "path": "assets/materials/oak_warm/normal.png",
+      "bytes": 140485,
+      "sha256": "688ddbeb3c5f6675abd6236e3ffda6ada30b9a0bcb024ac45c42ee7f06710eeb"
+    },
+    {
+      "path": "assets/materials/oak_warm/roughness.png",
+      "bytes": 26489,
+      "sha256": "98f4e80023c6c7ec88ef1af54b92cb3aa990fc4f9c73000258aa2ba96dbdd89e"
+    },
+    {
+      "path": "assets/materials/oak_warm/specular.png",
+      "bytes": 29235,
+      "sha256": "f9a39bebc6983f063e64fd434730c1797a184cfd796671a57224ac016ecdf48a"
+    },
+    {
+      "path": "assets/materials/paint_blue/albedo.png",
+      "bytes": 110737,
+      "sha256": "d9ebdbb9bae46dfb8e7a72e5fc432250551bf0858c4212a860da760df1c25b82"
+    },
+    {
+      "path": "assets/materials/paint_blue/height.png",
+      "bytes": 37230,
+      "sha256": "9c27fd9648116f920b776861525a8d8d342f7410912388da0ed762a054907294"
+    },
+    {
+      "path": "assets/materials/paint_blue/normal.png",
+      "bytes": 116538,
+      "sha256": "ee79bcc3d0951136c070732340a8e06e3a9f6489a9e7b8215b3871fdcf495237"
+    },
+    {
+      "path": "assets/materials/paint_blue/roughness.png",
+      "bytes": 24538,
+      "sha256": "858fd4c2e9551433dea02fc97de44f4af2106d0a013b7f568d7096b10886c06c"
+    },
+    {
+      "path": "assets/materials/paint_blue/specular.png",
+      "bytes": 27119,
+      "sha256": "a421c355b85239afcc9248fcb664b71837fc6ee49fc4e5ba241a0c429af5891a"
+    },
+    {
+      "path": "assets/materials/paint_white/albedo.png",
+      "bytes": 134070,
+      "sha256": "231c36f84ff6a15782f4fcd58df2784c4493e651f932bd956f0fe427119a51f1"
+    },
+    {
+      "path": "assets/materials/paint_white/height.png",
+      "bytes": 46255,
+      "sha256": "0e33af83d4efc644474df070491794b42c0e4f0a9beed7456b0bb8e0d55534bf"
+    },
+    {
+      "path": "assets/materials/paint_white/normal.png",
+      "bytes": 145487,
+      "sha256": "5e2ab13f08bbf7f7c2360baa5213615f00e2c7343420db4455a1fa448ff04d36"
+    },
+    {
+      "path": "assets/materials/paint_white/roughness.png",
+      "bytes": 29449,
+      "sha256": "7f71720c0228af658e9e74eca49c97702cb2e027e1c4920d194bc116aeafee96"
+    },
+    {
+      "path": "assets/materials/paint_white/specular.png",
+      "bytes": 32688,
+      "sha256": "c9896467fc63475a14407c40c20f6873b4d34385fe20c321a62d71f41666f011"
+    },
+    {
+      "path": "assets/materials/rope_coarse/albedo.png",
+      "bytes": 152317,
+      "sha256": "c5a0ead234e0834ef577442a0385d205dfcf8ef27d89927a5ec4bf35ae6c4a8b"
+    },
+    {
+      "path": "assets/materials/rope_coarse/height.png",
+      "bytes": 58043,
+      "sha256": "1b671d99db65a8a53e5fcb6ead2fb88b9ee1b2d7f82ce095c967f841ac3acbf4"
+    },
+    {
+      "path": "assets/materials/rope_coarse/normal.png",
+      "bytes": 176274,
+      "sha256": "b54d21d1de583aeb4b8304e331775d306507dd757cd4a7de93d225bee813cea7"
+    },
+    {
+      "path": "assets/materials/rope_coarse/roughness.png",
+      "bytes": 33648,
+      "sha256": "3591f03bda4823ae2dda6595482bb4b68b3466df215966da190bb3b444d4feb6"
+    },
+    {
+      "path": "assets/materials/rope_coarse/specular.png",
+      "bytes": 37477,
+      "sha256": "68453f92fe98d81178af38efd4093411275672091f04a0ae1ba2abf68ff87a3a"
+    },
+    {
+      "path": "assets/materials/rope_hemp/albedo.png",
+      "bytes": 150590,
+      "sha256": "333324e1e6384986b095e84aad453ee879b2581cb2c277f84f985f8e0f364d39"
+    },
+    {
+      "path": "assets/materials/rope_hemp/height.png",
+      "bytes": 57610,
+      "sha256": "45f4da52c5a7079479ad6b619279f8de59109a59800c2a68b947291a7cd433d9"
+    },
+    {
+      "path": "assets/materials/rope_hemp/normal.png",
+      "bytes": 174954,
+      "sha256": "3f0f9c1f4054ace33cb08c2cf66c574616ccf2f891db6bc94a8efe27378d40e1"
+    },
+    {
+      "path": "assets/materials/rope_hemp/roughness.png",
+      "bytes": 33191,
+      "sha256": "2d5a6a2d272dccd559f80a5a5a9e17efb2f38a5d957ef985e1cdca0acd9d7d1c"
+    },
+    {
+      "path": "assets/materials/rope_hemp/specular.png",
+      "bytes": 37144,
+      "sha256": "6b0441926fa1b858df04199fb467f777546885bc633645ecfe21190dfb1ae4d8"
+    },
+    {
+      "path": "assets/materials/sail_striped/albedo.png",
+      "bytes": 145533,
+      "sha256": "af8f00fa39e70df45b0d16351854cd1db0b8edc5c96b69c017ad8ededddf10d2"
+    },
+    {
+      "path": "assets/materials/sail_striped/height.png",
+      "bytes": 43156,
+      "sha256": "24b9e08fd1268a996e81214ad7efd54e96ae70d5dc0ebf0707e5d949f3456390"
+    },
+    {
+      "path": "assets/materials/sail_striped/normal.png",
+      "bytes": 132484,
+      "sha256": "40d192f83d296318c3887e6465e6f54599c5e32d1d8a74a173fcfca099d9eb97"
+    },
+    {
+      "path": "assets/materials/sail_striped/roughness.png",
+      "bytes": 31953,
+      "sha256": "a843791664bec62a5cf45ac5c9678e2b4c51069691083349578e58675e0fc397"
+    },
+    {
+      "path": "assets/materials/sail_striped/specular.png",
+      "bytes": 36000,
+      "sha256": "d5edc685f26a4bd57d134589ec5f87a757d38bb9cd16aacdeba534429f7dc13f"
+    },
+    {
+      "path": "assets/materials/steel_light/albedo.png",
+      "bytes": 130589,
+      "sha256": "dd9b848abf8cc02d1186c3017b2655073814bbff77266561969161a9f356da08"
+    },
+    {
+      "path": "assets/materials/steel_light/height.png",
+      "bytes": 44488,
+      "sha256": "3f6a74c70bed71a309b0cc2e3a0c2bcaf186b43549d6c99a5a97bdcd5bab8693"
+    },
+    {
+      "path": "assets/materials/steel_light/normal.png",
+      "bytes": 140321,
+      "sha256": "59b73208c2b6ecbb88aa90a0654d0361b0a024fb48c8e8f5a714f129f6fde82d"
+    },
+    {
+      "path": "assets/materials/steel_light/roughness.png",
+      "bytes": 28243,
+      "sha256": "5a3b6bfcdfe00fa0d9fa11d842dfe7e269fc8cc954ba3ffb0841234c313866c5"
+    },
+    {
+      "path": "assets/materials/steel_light/specular.png",
+      "bytes": 31530,
+      "sha256": "72750166840cbe4d1de4a872ce941e96d8d0dbf68610001bcbc57ebae0362261"
+    },
+    {
+      "path": "assets/materials/steel_riveted/albedo.png",
+      "bytes": 115606,
+      "sha256": "b37b4f70dff0695f29dfbfa727a197889e84bff5f715446991c1f367db3c191d"
+    },
+    {
+      "path": "assets/materials/steel_riveted/height.png",
+      "bytes": 41988,
+      "sha256": "a064b3a1bfd8d9382369256e6a237beb58ca886b9d943f7178fe92ea8ea4e087"
+    },
+    {
+      "path": "assets/materials/steel_riveted/normal.png",
+      "bytes": 131652,
+      "sha256": "22fa5388c31aec3f542d38744bfebd504144ab882ce0f7b9b515873c8fe39755"
+    },
+    {
+      "path": "assets/materials/steel_riveted/roughness.png",
+      "bytes": 25244,
+      "sha256": "191bdcd86424603510dc56a16e8fa8b48a6f35d3ecbee72a0c6bcf0b8f8213fd"
+    },
+    {
+      "path": "assets/materials/steel_riveted/specular.png",
+      "bytes": 28299,
+      "sha256": "7ae8bf39635f264602ba9c6dae35c6ed51033db693e7ce46bd920667bf9ab921"
+    },
+    {
+      "path": "assets/materials/wood_braced/albedo.png",
+      "bytes": 134315,
+      "sha256": "40b30a9ec37243234146fc057636aee5255cb47fb1a547715a77c998c1856c2b"
+    },
+    {
+      "path": "assets/materials/wood_braced/height.png",
+      "bytes": 49931,
+      "sha256": "a3956e6c72e358e3138a5920a1c5ed8a0ba7385a2c63fc0ea428ac60cb247361"
+    },
+    {
+      "path": "assets/materials/wood_braced/normal.png",
+      "bytes": 155865,
+      "sha256": "199250098b491968d50f7647c454bdc021bb2685ba7d36125d88b68ee5aa383b"
+    },
+    {
+      "path": "assets/materials/wood_braced/roughness.png",
+      "bytes": 29479,
+      "sha256": "57d460d0ec682f168e6f00c558e06d1ec62dcecd3bb35e19dc001860a9a195a6"
+    },
+    {
+      "path": "assets/materials/wood_braced/specular.png",
+      "bytes": 32872,
+      "sha256": "2a4d4264c0febb1996227c9f56c4800ebf538c98fb6c498f7619383dbc90b95c"
+    },
+    {
+      "path": "assets/ocean.jpg",
+      "bytes": 625451,
+      "sha256": "e15f6971773a54293f18f2033d4fe6b5a91d0eeaa14add2c9406796008d599b7"
+    },
+    {
+      "path": "assets/reference/01.png",
+      "bytes": 591043,
+      "sha256": "7d0fc0a84e7bebaea64153fd6850ebc51f70d13c2f30816fc5fd5b729d1c4ccb"
+    },
+    {
+      "path": "assets/reference/02.png",
+      "bytes": 196572,
+      "sha256": "9755fd0c89c57b7e400e5871b3f635a730c712d0c1d3f9eed31097d610a7a761"
+    },
+    {
+      "path": "assets/reference/03.png",
+      "bytes": 232381,
+      "sha256": "eaad3e8ed367e2c591ec1e2356e91136a1574b8fe9cd7f2f5c43ace07d678f67"
+    },
+    {
+      "path": "assets/reference/04.png",
+      "bytes": 174484,
+      "sha256": "795d4797fcc9c0f31a3eb7b1a40b68a15e15e37cfb761079f8361dd309b7d6cb"
+    },
+    {
+      "path": "assets/reference/05.png",
+      "bytes": 394137,
+      "sha256": "6c346478c2eb0a5f4ed7a03d3edcdcb8a997c1ffe630d008cb2d37c18e7f8d6c"
+    },
+    {
+      "path": "assets/reference/06.png",
+      "bytes": 143661,
+      "sha256": "fc34411263f0d6760f7b2a0a838c596154d1448f80200ac189ba271a60685444"
+    },
+    {
+      "path": "assets/reference/07.png",
+      "bytes": 498370,
+      "sha256": "13267daf56c26a468b68cbe45f0211f5748f24529d8f4b2c029edf633803988b"
+    },
+    {
+      "path": "assets/reference/08.png",
+      "bytes": 145278,
+      "sha256": "a14a6e88089ec07474a822d63e4bd877da8400a8b95ad22f23d2461cc94bbd8b"
+    },
+    {
+      "path": "assets/reference/09.png",
+      "bytes": 174275,
+      "sha256": "7ec8da6dff722c88f2ec85a8ab0aa8ef0490b0a2ebcdf9f469f5cee618aa6249"
+    },
+    {
+      "path": "assets/reference/10.png",
+      "bytes": 300105,
+      "sha256": "0f988964019625756178e2d5edf410a99c70a07593bdfe08ff96344df369f3d8"
+    },
+    {
+      "path": "assets/reference/11.png",
+      "bytes": 610680,
+      "sha256": "f9aa72340897fa6c739276f2a7161513a914e0f42667aa264f69b922412bf3b4"
+    },
+    {
+      "path": "assets/reference/12.png",
+      "bytes": 435526,
+      "sha256": "fb7fd54f2f10a09b8e62efcbe74ba4b8a7ded30ee266b62396518348a08ffbfe"
+    },
+    {
+      "path": "assets/reference/13.png",
+      "bytes": 500730,
+      "sha256": "05839f429e08728f4f019f759922a1794fbc5d1ae97588ecb0fb6666f3879d52"
+    },
+    {
+      "path": "assets/reference/14.png",
+      "bytes": 406806,
+      "sha256": "b7ba9471849e73f54b1ed4e32cfb46e288bcdd9d856b82ca2fc90dea9519dc7b"
+    },
+    {
+      "path": "assets/reference/15.png",
+      "bytes": 325351,
+      "sha256": "3290409244ae6c72a6469e76cf956129cefb6a76664dafbd98c2544db41073e1"
+    },
+    {
+      "path": "assets/reference/16.png",
+      "bytes": 263845,
+      "sha256": "7e2bbcf8eb2cf3ec3307126b153fee7200474767b388a0a3b8294d07fc25285d"
+    },
+    {
+      "path": "assets/reference/17.png",
+      "bytes": 226995,
+      "sha256": "c42c21bd783d7ca6177e73b9e72af4ee4b14fb4ff50b6b00823162a28fdadbb1"
+    },
+    {
+      "path": "assets/reference/21.png",
+      "bytes": 396758,
+      "sha256": "29406165803fe3e3f75f6b73f913d7192916b08d1c4e7ebcb20bce7a574a1f54"
+    },
+    {
+      "path": "assets/reference/22.png",
+      "bytes": 240018,
+      "sha256": "6f48c38abf8fb4f8147808a78f1f7cfd35a40318870631d91f9ae6f257d98659"
+    },
+    {
+      "path": "assets/reference/23.png",
+      "bytes": 400959,
+      "sha256": "bae5291145c5b0b63514c342f99d9278dc0e586438335e8f731f452fa6e46532"
+    },
+    {
+      "path": "assets/reference/24.png",
+      "bytes": 429450,
+      "sha256": "4705609900c196128f77ad5764c018817dffd50cc7a9396fd86ce31dde7ca46b"
+    },
+    {
+      "path": "assets/reference/25.png",
+      "bytes": 290485,
+      "sha256": "392a3437f4e3a889fab9c655e3b804ef26d9c9b15e16d50e0bc3bbfa8d0f2825"
+    },
+    {
+      "path": "assets/reference/26.png",
+      "bytes": 446562,
+      "sha256": "531c3bbb16a525d3a28cd6d99a6ec13424c88507cc05dd4ee75a3bab8313f293"
+    },
+    {
+      "path": "assets/reference/27.png",
+      "bytes": 509843,
+      "sha256": "1ab941f8c209baa64956da6c45e9aaab8ef2379b9f7708d7976162a5ca00260a"
+    },
+    {
+      "path": "assets/reference/28.png",
+      "bytes": 533332,
+      "sha256": "6c8eb9113df04c7c133516a332c0139b44edc0bf0dd59cda96f172074a049ff8"
+    },
+    {
+      "path": "assets/reference/29.png",
+      "bytes": 404951,
+      "sha256": "db6eabaf71252ded7422d0b5ce4b991a845505973c4e4376336773b1a1ed9f01"
+    },
+    {
+      "path": "assets/reference/30.png",
+      "bytes": 452251,
+      "sha256": "48a241b5814520c0613964577c6b88a0286b8328327afa32a388816798482f34"
+    },
+    {
+      "path": "assets/reference/31.png",
+      "bytes": 360875,
+      "sha256": "08db4ab90627482751b23a69f14a86cfff0ddf93394842b9460db7b589e044af"
+    },
+    {
+      "path": "assets/reference/32.png",
+      "bytes": 660755,
+      "sha256": "a5282983f855e6bbc7295d8f48c05a2b4f86d2905ec6951b0f5c5fef3e9dff9d"
+    },
+    {
+      "path": "assets/reference/33.png",
+      "bytes": 445745,
+      "sha256": "5c2c184ff36acf59e2c7dbdf05b411c5b7eac6d8d0cb9d5fbe9b3ea377f2930b"
+    },
+    {
+      "path": "assets/reference/34.png",
+      "bytes": 447069,
+      "sha256": "002b770591e4b9a656350edd32bd47776507beac57814822ab921e71d7f10f18"
+    },
+    {
+      "path": "assets/reference/35.png",
+      "bytes": 405998,
+      "sha256": "5a39df7b6a187dd758097c98239e1fd311826006b0fe390599e15742bf431c56"
+    },
+    {
+      "path": "assets/reference/36.png",
+      "bytes": 380308,
+      "sha256": "ae389857090b1341a6e187d0ccbdeedbd5b1e3cf6e2ca648c9555fb913f3c0d7"
+    },
+    {
+      "path": "assets/reference/37.png",
+      "bytes": 279435,
+      "sha256": "f4bc749ba67aa386e1732bdc621fa1b07ca70240db43550579f284027a9f9417"
+    },
+    {
+      "path": "assets/reference/38.png",
+      "bytes": 372186,
+      "sha256": "8651218ae4ca855541a42124bd18a5715acbc5686a17b7ae7d923a7aff84be48"
+    },
+    {
+      "path": "assets/reference/39.png",
+      "bytes": 498508,
+      "sha256": "83d7e90d865dcab3e9f8756f8dff372d79193025dd4be6ec8ba924289d47f836"
+    },
+    {
+      "path": "assets/reference/40.png",
+      "bytes": 292888,
+      "sha256": "fe6cab00978716401dd2a087b3316faa72d8edf057f919ff593ca784bfd59587"
+    },
+    {
+      "path": "assets/reference/41.png",
+      "bytes": 278766,
+      "sha256": "0f65cdce7a1a93f2d87b14f0759df9812d987a9413b2fe457df88752a6d5a02c"
+    },
+    {
+      "path": "assets/reference/42.png",
+      "bytes": 332208,
+      "sha256": "a990acbef342879f98454a0c4d0a9005f924893899c98261a567541cbddd0f87"
+    },
+    {
+      "path": "assets/reference/43.png",
+      "bytes": 486057,
+      "sha256": "39ee552677d7615344fc29a1e308b4e83ca253703a892e0bc8b60c271f2a5bfc"
+    },
+    {
+      "path": "assets/reference/44.png",
+      "bytes": 551511,
+      "sha256": "a9cf6e53f77b9ce3a5e1897b52eb49c43e8699633e9d16d94012c18e757d319a"
+    },
+    {
+      "path": "assets/reference/45.png",
+      "bytes": 702589,
+      "sha256": "051224b668084f686c234bcff22d8131b7f353dfd68675ce414d7b327ee18447"
+    },
+    {
+      "path": "assets/reference/46.png",
+      "bytes": 563011,
+      "sha256": "cb90c950ee016d59f96be3dcd470d4185c18a08d92959bdafefaccd83422fa44"
+    },
+    {
+      "path": "assets/reference/47.png",
+      "bytes": 440578,
+      "sha256": "ee2f1c017056eedbe4c72c96829a2e632a370ea7346fab0fd626ed45bd8bcd57"
+    },
+    {
+      "path": "assets/reference/48.png",
+      "bytes": 316535,
+      "sha256": "e13d486ff3c3a130cf9072280de6f2b7269b692f57c16ae9a1baf395d9360dfb"
+    },
+    {
+      "path": "assets/reference/49.png",
+      "bytes": 358131,
+      "sha256": "b25e86715604947df42ceb10ce70b7c9785913e23050a059454931765a00bc4d"
+    },
+    {
+      "path": "assets/reference/50.png",
+      "bytes": 1020852,
+      "sha256": "8144ed44314278da7e0145763dcc5a48263220c37fd91bce9fb885d1b2b29ac9"
+    },
+    {
+      "path": "assets/reference/atlas.png",
+      "bytes": 19183811,
+      "sha256": "2018f9c254efa62bf25ec09082bf158e1a74d8de8c3cf42c73a85f01f4e5b3c4"
+    },
+    {
+      "path": "assets/reference/manifest.json",
+      "bytes": 3236,
+      "sha256": "184bccff3713925796431d3b00218031b1f8cde4110113e411638cb47e1030bb"
+    },
+    {
+      "path": "assets/ships/ship_01.png",
+      "bytes": 589012,
+      "sha256": "6c8242c8ac0fd846a6d2e60bbfd5cde108c76d8bdcbca9c00039712b87ded2f1"
+    },
+    {
+      "path": "assets/ships/ship_02.png",
+      "bytes": 196092,
+      "sha256": "b84dd61c8ad350d722ecffa408263bace783a01fa3cca9225ea283042a8e6cc5"
+    },
+    {
+      "path": "assets/ships/ship_03.png",
+      "bytes": 228928,
+      "sha256": "33b6f77f07fbd3d541d98e2febdd68d42769f58620e554bfc45d7031db724783"
+    },
+    {
+      "path": "assets/ships/ship_04.png",
+      "bytes": 171909,
+      "sha256": "49a025d9039f429a642b07fcb02b9f8688006646825cb524a239c14c0a8a7c2d"
+    },
+    {
+      "path": "assets/ships/ship_05.png",
+      "bytes": 393456,
+      "sha256": "b8901d9a5493e453065e9305a03de62f971c876af5343769a593605123ed3fc1"
+    },
+    {
+      "path": "assets/ships/ship_06.png",
+      "bytes": 142830,
+      "sha256": "063eddadd6d3fb123dcc19505664818cfc7588488a16645efb82db0db3eaabf0"
+    },
+    {
+      "path": "assets/ships/ship_07.png",
+      "bytes": 495688,
+      "sha256": "9963a568b80be7c14fa740e05debd9cfe471bc90b2b606a0e465007f4d8c1498"
+    },
+    {
+      "path": "assets/ships/ship_08.png",
+      "bytes": 142394,
+      "sha256": "8caf2f88a1500ab48949bb0e6af8b7b9d3ea65fe93690a821668efff736fda22"
+    },
+    {
+      "path": "assets/ships/ship_09.png",
+      "bytes": 172588,
+      "sha256": "53dabdf04a273911eb8343409bb1541f69a9c7fe595b93d6421bdd7209cf5a7f"
+    },
+    {
+      "path": "assets/ships/ship_10.png",
+      "bytes": 299856,
+      "sha256": "b8e6cf3e9be807152f2cddf70ba3adcd923b368daaca6f98b26f7593b569de2d"
+    },
+    {
+      "path": "assets/ships/ship_11.png",
+      "bytes": 609069,
+      "sha256": "54ab1885f85ac3bc2ae3eb8d48163dd9f0a1f3c54b0daf4221d778e6c98819a7"
+    },
+    {
+      "path": "assets/ships/ship_12.png",
+      "bytes": 433128,
+      "sha256": "880c35daa2b0d9cd6162032ba583a31862df189784a898f9bd9a1b13e687980f"
+    },
+    {
+      "path": "assets/ships/ship_13.png",
+      "bytes": 498794,
+      "sha256": "82773cd1b7b9fcf0ba14611a689b3e17fc9cbc535f34a3be79e7a9bf1604964b"
+    },
+    {
+      "path": "assets/ships/ship_14.png",
+      "bytes": 405214,
+      "sha256": "5f294903c84f30a56934f876924a88dc06e7f71cec8c63dd0d62499780ef0312"
+    },
+    {
+      "path": "assets/ships/ship_15.png",
+      "bytes": 323871,
+      "sha256": "3380da536de0277523e45056510d351d0b46105474906ef1da9fe2581072472e"
+    },
+    {
+      "path": "assets/ships/ship_16.png",
+      "bytes": 262270,
+      "sha256": "42aa49a7ef4f1ba2f782108ef53518cc5330cd89f37f9eef2d4b476173e0de1f"
+    },
+    {
+      "path": "assets/ships/ship_17.png",
+      "bytes": 226229,
+      "sha256": "f4aaac278b4cdf3592e800fcb94e7fcb71e2e340a2884edafcf1b806f197902d"
+    },
+    {
+      "path": "assets/ships/ship_21.png",
+      "bytes": 395085,
+      "sha256": "05f724a1445e8cca53f8c4f08b1f5b2e0be5dd96c3d514126d69c5994d31dc98"
+    },
+    {
+      "path": "assets/ships/ship_22.png",
+      "bytes": 238805,
+      "sha256": "b1f5a1c4b1aba72169cf768dc44b2557ac5b2b679969c5431cdac6051894d26d"
+    },
+    {
+      "path": "assets/ships/ship_23.png",
+      "bytes": 400169,
+      "sha256": "7f3cde3764c051c72f857138cf8fd7b89575f2638c20a401f63347a25222ee35"
+    },
+    {
+      "path": "assets/ships/ship_24.png",
+      "bytes": 428939,
+      "sha256": "cce4cc675a6e620fe3fdf2ad49f074750c6bccb7cea9a6d6fa80da2bec63a43e"
+    },
+    {
+      "path": "assets/ships/ship_25.png",
+      "bytes": 289267,
+      "sha256": "3cc552e2f60828cc0bf13aebecbfc5f164fdec7fd48f6770dfad03ad0d6270b2"
+    },
+    {
+      "path": "assets/ships/ship_26.png",
+      "bytes": 445754,
+      "sha256": "1e244ae87f5f416006bbf5c068361a910ec543206d24c90c6e05a56fccbc24a9"
+    },
+    {
+      "path": "assets/ships/ship_27.png",
+      "bytes": 508660,
+      "sha256": "29baa12f4b5a25cc7244692ad6e149b49bb7a2bd94a0123ac59117651b23c9c0"
+    },
+    {
+      "path": "assets/ships/ship_28.png",
+      "bytes": 531858,
+      "sha256": "75a75d72beca13b18a312d84de96722051cc4d5fc8ece189b8b6563a55e0a419"
+    },
+    {
+      "path": "assets/ships/ship_29.png",
+      "bytes": 404208,
+      "sha256": "965a70605792cbd4a8723ecd4936edb076aee5e22228be6b978ba6fbe9d39b11"
+    },
+    {
+      "path": "assets/ships/ship_30.png",
+      "bytes": 452357,
+      "sha256": "965ef287492e609f5184979a87295a45720528dbefc852717a3676262f42a0ca"
+    },
+    {
+      "path": "assets/ships/ship_31.png",
+      "bytes": 360558,
+      "sha256": "62f668f2fcffd5efab73c9c80554b2157badb8a6eef8a4e55453e714e4448835"
+    },
+    {
+      "path": "assets/ships/ship_32.png",
+      "bytes": 658479,
+      "sha256": "4b576ddff76fb74ffc58f822626b0eabbb9ab48a5ad23e8532f8c42d7b6b5d2c"
+    },
+    {
+      "path": "assets/ships/ship_33.png",
+      "bytes": 444878,
+      "sha256": "06b5429349777e5f5e0dc9a03efdbf88e3624d3686c0ab9d7c1d232a6e26421a"
+    },
+    {
+      "path": "assets/ships/ship_34.png",
+      "bytes": 447130,
+      "sha256": "1fa43904eb439b78a03e23bb054efa4d6fec0d5a4584a4eca719778cc157b550"
+    },
+    {
+      "path": "assets/ships/ship_35.png",
+      "bytes": 404091,
+      "sha256": "308a0f30abff5d9d633461652e3c316f22f815072c9d7fbb0623eb6b622e9eac"
+    },
+    {
+      "path": "assets/ships/ship_36.png",
+      "bytes": 378929,
+      "sha256": "fa163da95fbb219e423bdfa6e34899ade68992a268886d75a75aa57af95ba84b"
+    },
+    {
+      "path": "assets/ships/ship_37.png",
+      "bytes": 279042,
+      "sha256": "bbe3bcce2e192fac3cc8b75adb45bb2394c52ead36454f6354b43dba3c20d456"
+    },
+    {
+      "path": "assets/ships/ship_38.png",
+      "bytes": 371248,
+      "sha256": "bb406d5084fb136674be3951682b71578a4e74dddd08ff3850dabf6fee168aea"
+    },
+    {
+      "path": "assets/ships/ship_39.png",
+      "bytes": 497085,
+      "sha256": "e50511aab4e38f56d4e13d0d2ca96613dd5dda36998d458bdf0b82cf53f25891"
+    },
+    {
+      "path": "assets/ships/ship_40.png",
+      "bytes": 292041,
+      "sha256": "9dd09e90180a3d90c5322e29dc691dccd669119f675a20b2bab5b9fb15d7008f"
+    },
+    {
+      "path": "assets/ships/ship_41.png",
+      "bytes": 277833,
+      "sha256": "ad98dfdd53c205a0fff763d67ea8a115a53ed5ce5c2c136a864d6c402fbb20bf"
+    },
+    {
+      "path": "assets/ships/ship_42.png",
+      "bytes": 331633,
+      "sha256": "6d7c9c9b80423f920bcaed17f1bcafc3e89904f1a3718bf27e9962b431a90b64"
+    },
+    {
+      "path": "assets/ships/ship_43.png",
+      "bytes": 484324,
+      "sha256": "0c09aebba6655d38f3372d6a6556fa9a8bf64b4887bbf7ff4063e52ef8adfd86"
+    },
+    {
+      "path": "assets/ships/ship_44.png",
+      "bytes": 548337,
+      "sha256": "4ec3aa01842ff5b9d977ae472744cfce12d5cfdce753f24e4a1361cff10f0b23"
+    },
+    {
+      "path": "assets/ships/ship_45.png",
+      "bytes": 699553,
+      "sha256": "9ecb56c4231683835c71dcea17acedfa75f390b3646b46b93847e0e48f67b260"
+    },
+    {
+      "path": "assets/ships/ship_46.png",
+      "bytes": 565141,
+      "sha256": "615e77e222a8813906093bb06dd013be3de5723531e948c39160dbd73a5638e7"
+    },
+    {
+      "path": "assets/ships/ship_47.png",
+      "bytes": 438952,
+      "sha256": "9c82460d61f5db21f7016a702fb1b9d62a8f129ce673a51d59c3108c93947e1e"
+    },
+    {
+      "path": "assets/ships/ship_48.png",
+      "bytes": 317081,
+      "sha256": "448c6f2c306dfae205558c8a3cf821e0c4ad32b47ce1e26a8ed905c52a40333c"
+    },
+    {
+      "path": "assets/ships/ship_49.png",
+      "bytes": 358117,
+      "sha256": "f8e0cd66dbd6e20de3ccc2e81384f3151d29b8abf62f3be758528729a7bd4c19"
+    },
+    {
+      "path": "assets/ships/ship_50.png",
+      "bytes": 1016489,
+      "sha256": "011e47d3fa1aa3bd41a04789b60c1d4ed3797d011ef7f2919827a242a2e211fd"
+    },
+    {
+      "path": "example_10x10.json",
+      "bytes": 750,
+      "sha256": "159cabd19b22e502243c92882fcc483f9a9eabe5a493882107736f852c32bde6"
+    },
+    {
+      "path": "fleet.js",
+      "bytes": 15648,
+      "sha256": "6d2c7785d9c78d03dfbfd9b8f6f55bf65e32bb63ec133d0628e9c681ad7720d3"
+    },
+    {
+      "path": "fleet_masks.json",
+      "bytes": 36238,
+      "sha256": "6d6aa268772018302b3cff9f2596ef6fe381cfade64c63e1e50b0241e7f92597"
+    },
+    {
+      "path": "game.js",
+      "bytes": 19897,
+      "sha256": "e2192932de481524f352cecf772ab7bba0a1d0ab5f1cbdd1bb5f6ec65547c315"
+    },
+    {
+      "path": "index.html",
+      "bytes": 6250,
+      "sha256": "441e5a2aad957141f0ce68bcd566ed588646b7687ce16cf347d3e3175a9f348d"
+    },
+    {
+      "path": "materials.js",
+      "bytes": 6299150,
+      "sha256": "153f2d1c0a798324d3ca24c61aa893b5fa060767a851f1fc9654ed7cf2a303ca"
+    },
+    {
+      "path": "reference.js",
+      "bytes": 25579940,
+      "sha256": "05a80ddec0b0efe194c631439c5815d33cbe9a50b08fc72267e1bed012fe0691"
+    },
+    {
+      "path": "scene3d.js",
+      "bytes": 40704,
+      "sha256": "1e900582338b66f30c839b3f6fed50e60973854eaa593711d64a6d9bfb205618"
+    },
+    {
+      "path": "style.css",
+      "bytes": 5976,
+      "sha256": "f4c88079643f4883fd2928786c07916f8000c108cf36b0a3d302f24f8890068c"
+    }
+  ]
+}

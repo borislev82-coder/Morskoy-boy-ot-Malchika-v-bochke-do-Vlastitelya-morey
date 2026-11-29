@@ -1,0 +1,13 @@
+{
+  "name": "captain-battleship",
+  "version": "21.1.0",
+  "private": true,
+  "description": "Captain Battleship",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

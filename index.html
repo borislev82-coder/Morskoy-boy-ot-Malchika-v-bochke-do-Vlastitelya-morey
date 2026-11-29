@@ -1,0 +1,2418 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Captain Battleship — Стол Капитана</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/sea-boar-32.png" />
+  <link rel="apple-touch-icon" href="./assets/icons/sea-boar-192.png" />
+  <meta name="theme-color" content="#2a1912" />
+  <script src="./rules.js"></script>
+  <script src="./room.js"></script>
+  <script src="./music-library.js"></script>
+  <script src="./aquatoria-effects.js" defer></script>
+  <script src="./fleet-view.js" defer></script>
+  <script src="./board-view.js" defer></script>
+  <style>
+:root {
+  --bg-main: #2a1912;
+  --bg-card: #3b2318;
+  --bg-panel: #4c2d1e;
+  --border-color: #7c4c33;
+  --text-main: #fff1e0;
+  --text-muted: #e2c2a3;
+  --accent: #f09d4c;
+  --accent-hover: #f8b26a;
+  --danger: #d9534f;
+  --success: #4caf50;
+}
+
+body.phase-dawn {
+  --bg-main: #2d1b18;
+  --bg-card: #3f2520;
+  --bg-panel: #523029;
+  --border-color: #875245;
+  --text-main: #fff2e8;
+  --text-muted: #e5c3b2;
+  --accent: #f29f67;
+  --accent-hover: #f9b584;
+}
+
+body.phase-day {
+  --bg-main: #251a11;
+  --bg-card: #362518;
+  --bg-panel: #473120;
+  --border-color: #735237;
+  --text-main: #f8efe0;
+  --text-muted: #d6c2a5;
+  --accent: #e5a93c;
+  --accent-hover: #f2bc54;
+}
+
+body.phase-sunset {
+  --bg-main: #241219;
+  --bg-card: #341923;
+  --bg-panel: #46212f;
+  --border-color: #7a3b4e;
+  --text-main: #ffeceb;
+  --text-muted: #dfb7be;
+  --accent: #eb7854;
+  --accent-hover: #f59273;
+}
+
+body.phase-night {
+  --bg-main: #0c1118;
+  --bg-card: #131b26;
+  --bg-panel: #1b2534;
+  --border-color: #2f3f57;
+  --text-main: #e6eef8;
+  --text-muted: #98abc4;
+  --accent: #6fa0ff;
+  --accent-hover: #8cb5ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at top, var(--bg-panel), var(--bg-main) 75%);
+  color: var(--text-main);
+  display: flex;
+  flex-direction: column;
+  transition: background 1.2s ease, color 0.6s ease;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 20px;
+  background: rgba(0, 0, 0, 0.35);
+  border-bottom: 1px solid var(--border-color);
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.top-bar__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.phase-pill {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+}
+
+.desk-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.card {
+  width: 100%;
+  max-width: 660px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 26px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  transition: background-color 1.2s ease, border-color 0.8s ease;
+}
+
+.game-screen {
+  width: 100%;
+  max-width: 1380px;
+}
+
+.crest {
+  font-size: 2.6rem;
+  margin-bottom: 8px;
+}
+
+h1, h2, h3 {
+  margin: 0 0 8px;
+}
+
+.subtitle {
+  margin: 0 0 20px;
+  color: var(--text-muted);
+}
+
+.screen-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.screen-header h2 {
+  margin: 0;
+}
+
+.lobby-section {
+  margin-bottom: 20px;
+}
+
+.section-label {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.form-row {
+  display: flex;
+  gap: 10px;
+}
+
+input[type="text"],
+input[type="password"] {
+  flex: 1;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-size: 1rem;
+}
+
+input:focus {
+  outline: 2px solid var(--accent);
+  border-color: transparent;
+}
+
+.btn {
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #16110a;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.btn-secondary {
+  background: var(--bg-panel);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-main);
+  border-color: var(--border-color);
+  padding: 7px 12px;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  padding: 4px 0;
+  font-size: 0.88rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.btn-wide {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.rank-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+@media (max-width: 560px) {
+  .rank-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.rank-btn {
+  background: var(--bg-panel);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 10px;
+  cursor: pointer;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.rank-btn__size {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.rank-btn.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  background: #5b3624;
+}
+
+.game-tile {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.game-tile:hover {
+  border-color: var(--accent);
+}
+
+.game-tile__icon {
+  font-size: 2.2rem;
+}
+
+.error-msg {
+  color: #ff8080;
+  margin-top: 12px;
+  font-size: 0.92rem;
+}
+
+.bs-shell {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  transition: background-color 1.2s ease, border-color 0.8s ease;
+}
+
+.bs-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 12px;
+}
+
+.bs-room-badge {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  padding: 5px 11px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  margin-left: 6px;
+}
+
+.bs-status-banner {
+  background: var(--bg-panel);
+  border-left: 4px solid var(--accent);
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.92rem;
+}
+
+.bs-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+.bs-rank-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.bs-rank-pill {
+  background: var(--bg-panel);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.bs-rank-pill.active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #16110a;
+  font-weight: 700;
+}
+
+.bs-dock {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.bs-dock-title {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bs-ship-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bs-ship-chip {
+  background: var(--bg-main);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.bs-ship-chip.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  background: #2f3d2e;
+}
+
+.bs-ship-chip.placed {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
+.bs-boards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 20px;
+  justify-items: center;
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.bs-board-wrap h3 {
+  text-align: center;
+  margin-bottom: 8px;
+  font-size: 1rem;
+}
+
+.bs-grid {
+  display: grid;
+  gap: 1.5px;
+  background: var(--border-color);
+  padding: 3px;
+  border-radius: 7px;
+  user-select: none;
+}
+
+.bs-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  background: var(--bg-card);
+}
+
+.bs-cell {
+  background: var(--bg-main);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.bs-cell.own-setup:hover:not(:disabled) {
+  outline: 2px solid var(--accent);
+  z-index: 1;
+}
+
+.bs-cell.preview-ok {
+  background: rgba(111, 184, 125, 0.35);
+  box-shadow: inset 0 0 0 1px #7fd990;
+}
+
+.bs-cell.preview-bad {
+  background: rgba(217, 83, 79, 0.38);
+  box-shadow: inset 0 0 0 1px #ff8080;
+}
+
+.bs-cell.ship {
+  background: #4e6e58;
+}
+
+.bs-cell.miss {
+  background: #233242;
+  color: #8fb8de;
+}
+
+.bs-cell.hit {
+  background: #8f2d2d;
+  color: #ffd6d6;
+}
+
+.bs-cell.sunk {
+  background: #4a1515;
+  color: #ff6b6b;
+}
+
+.bs-cell.enemy:hover:not(.miss):not(.hit):not(.sunk):not(:disabled) {
+  outline: 2px solid var(--accent);
+  z-index: 1;
+}
+
+.bs-cell:disabled {
+  cursor: default;
+}
+
+.bs-log {
+  margin-top: 14px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px 14px;
+  max-height: 140px;
+  overflow-y: auto;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.bs-log div {
+  margin-bottom: 4px;
+}
+
+[hidden] {
+  display: none !important;
+}
+  .fleet3d-dialog { width: min(94vw, 960px); max-height: 92vh; overflow: auto; border: 1px solid #8e6d43; border-radius: 12px; color: #f6e9d0; background: #19212a; padding: 16px; }
+.fleet3d-dialog::backdrop { background: #060c15bb; }
+.fleet3d-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.fleet3d-tools label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fleet3d-tools form { margin-inline-start: auto; }
+.fleet3d-tools select { max-width: min(60vw, 280px); background: #253342; color: inherit; border: 1px solid #8e6d43; border-radius: 6px; padding: 6px; }
+#fleet3d-canvas { display: block; width: 100%; aspect-ratio: 20 / 11; background: #0b2637; border-radius: 8px; cursor: grab; touch-action: none; }
+#fleet3d-canvas.is-dragging { cursor: grabbing; }
+#fleet3d-canvas:focus-visible { outline: 2px solid #dcc18a; }
+#fleet3d-controls { margin: 8px 0 0; color: #e1d5be; font-size: .86rem; }
+#fleet3d-status { margin: 8px 0 0; }
+#fleet3d-status:empty { display: none; }
+.bs-grid { background: #194756 url('./assets/fleet3d/ocean.jpg') center / cover; }
+.bs-cell { position: relative; isolation: isolate; background: #0d304366; box-shadow: inset 0 0 0 1px #a1d8dd40; }
+.bs-cell.ship { background: linear-gradient(152deg, #c19a60, #63432e 60%, #35241d); }
+.bs-cell.miss { background: #124c6245; }
+.bs-cell.hit, .bs-cell.sunk { background: #072c4088; }
+.bs-shot-cloud {
+  background: radial-gradient(ellipse at 27% 57%, #c9d3d9 0, #abbac4 35%, transparent 70%),
+              radial-gradient(ellipse at 72% 34%, #c5cdd5, #8495a3 65%);
+}
+.bs-cell.enemy:focus-visible { outline: 2px solid #fff0b7; z-index: 2; }
+.bs-wreck { position: absolute; inset: 23% 19%; pointer-events: none; animation: wreck-drift 3.4s ease-in-out infinite alternate; }
+.bs-wreck::before, .bs-wreck::after {
+  content: ''; position: absolute; border: 1px solid #402419; box-shadow: 0 1px 2px #082337;
+  background: repeating-linear-gradient(0deg, #4a251a 0 2px, #b18455 2px 3px);
+}
+.bs-wreck::before { inset: 38% 30% 25% 0; transform: rotate(-23deg); }
+.bs-wreck::after { inset: 16% 0 54% 47%; transform: rotate(38deg); }
+.bs-cell.hit .bs-wreck::before { background: linear-gradient(90deg, #5c2e1a, #e8a657 58%, #ffe0a0); }
+.bs-cell.hit .bs-wreck::after { background: #a06b43; }
+.bs-cell.sunk .bs-wreck { inset: 12% 14%; }
+.bs-cell.sunk .bs-wreck::before { inset: 18% 18% 18% 24%; transform: rotate(-38deg); }
+.bs-cell.sunk .bs-wreck::after { inset: 27% 24% 25% 20%; transform: rotate(42deg); }
+.bs-cell.sunk .bs-wreck::before, .bs-cell.sunk .bs-wreck::after {
+  background: #29211d; border-color: #a59b89; box-shadow: 0 1px 2px #001523;
+}
+.bs-cell.is-impacting { z-index: 3; }
+.bs-shot-cloud, .bs-shot-ball, .bs-shot-splash { position: absolute; pointer-events: none; }
+.bs-shot-cloud { inset: 0; z-index: 1; animation: shot-cloud 880ms var(--shot-age, 0ms) both; }
+.bs-cell:not(.enemy) .bs-shot-cloud { background: #a02922a0; }
+.bs-shot-ball {
+  width: 39%; height: 39%; left: 30.5%; top: 30.5%; z-index: 3; border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #e1e1d9, #504c49 31%, #11131b 73%);
+  box-shadow: 1px 2px 4px #1a1516a8; animation: shot-ball 880ms ease-in var(--shot-age, 0ms) both;
+}
+.bs-shot-splash {
+  inset: 18%; z-index: 2; border: 2px solid #d6f6ff; border-radius: 50%;
+  box-shadow: 0 0 6px #d6f6ff; animation: shot-splash 880ms ease-out var(--shot-age, 0ms) both;
+}
+@keyframes shot-cloud {
+  0%, 61% { opacity: 1; filter: sepia(1) saturate(8) hue-rotate(322deg) brightness(.78); }
+  100% { opacity: 0; filter: blur(3px); }
+}
+@keyframes shot-ball {
+  0%, 28% { opacity: 0; transform: translateY(-38px) scale(.72); }
+  32% { opacity: 1; transform: translateY(-38px) scale(.72); }
+  61% { opacity: 1; transform: translateY(0) scale(1); }
+  69%, 100% { opacity: 0; transform: translateY(1px) scale(.86); }
+}
+@keyframes shot-splash {
+  0%, 57% { opacity: 0; transform: scale(.18); }
+  64% { opacity: 1; transform: scale(.6); }
+  100% { opacity: 0; transform: scale(1.55); }
+}
+@keyframes wreck-drift {
+  from { transform: translate(-5%, 4%) rotate(-6deg); }
+  to { transform: translate(6%, -7%) rotate(8deg); }
+}
+@media (prefers-reduced-motion: reduce) { .bs-wreck { animation: none; } }
+
+.bs-sector, .bs-fleet-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.bs-ship-preview { width: 48px; height: 34px; object-fit: contain; vertical-align: middle; border-radius: 4px; }
+.bs-sector { margin: 8px 0; }
+.bs-sector select, .bs-fleet-tools select { background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px; }
+.bs-boards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); align-items: start; }
+.bs-board-wrap { min-width: 0; width: 100%; }
+.bs-board-viewport { overflow: auto; max-height: min(65vh, 490px); touch-action: none; overscroll-behavior: contain; }
+.bs-board-viewport.is-panning, .bs-board-viewport.is-panning button { cursor: grabbing; }
+.bs-board-viewport .bs-grid { position: relative; width: max-content; padding: 3px; }
+.bs-board-frame { position: absolute; pointer-events: none; z-index: 0; }
+.bs-board-viewport.has-3d .bs-cell { z-index: 1; }
+.bs-board-viewport.has-3d .bs-cell { background: transparent; box-shadow: inset 0 0 0 1px #9ec9de26; }
+.bs-board-viewport.has-3d .bs-cell.ship { background: #9bbacb0d; }
+.bs-board-viewport.has-3d .bs-cell.hit, .bs-board-viewport.has-3d .bs-cell.sunk { background: #102d4144; }
+.bs-cell.enemy.fog { background: transparent; box-shadow: none; }
+.bs-cell.enemy.fog::before, .bs-cell.enemy.clearing-water::before {
+  content: ""; position: absolute; inset: -0.8px; pointer-events: none;
+  background: #abbac5 url('./assets/fleet3d/fog.webp') repeat;
+  background-size: 240px 240px; background-position: var(--fog-position, 0 0);
+}
+.bs-cell.enemy.clearing-water::before { animation: clear-neighbor-fog 880ms linear var(--reveal-age, 0ms) both; }
+@keyframes clear-neighbor-fog { 0%, 62% { opacity: 1; } 100% { opacity: 0; } }
+.bs-board-viewport.has-3d .bs-cell.is-impacting { z-index: 3; }
+.bs-board-viewport.has-3d .bs-cell.preview-ok { background: #79cf8088; }
+.bs-board-viewport.has-3d .bs-cell.preview-bad { background: #d9505288; }
+.bs-board-viewport.is-scheme .bs-grid { background: #183c50; }
+.bs-board-viewport.is-scheme .bs-cell.ship { background: #5b846f; }
+.bs-view-mode { display: inline-flex; align-items: center; gap: 6px; }
+.bs-view-mode[hidden] { display: none; }
+.bs-view-mode select { background: var(--bg-main); color: var(--text-main); padding: 5px; }
+.bs-boards.is-placement { grid-template-columns: minmax(0, 1fr); }
+.bs-boards.is-placement .bs-board-wrap { max-width: 960px; }
+.bs-board-viewport { height: min(67vh, 620px); max-height: none; }
+.bs-board-viewport:not(.is-panning) .bs-grid { cursor: crosshair; }
+.bs-boards.is-placement .bs-cell.own-setup { cursor: crosshair; }
+.bs-board-viewport.has-3d .bs-cell.own-setup.preview-ok, .bs-cell.own-setup.preview-ok { background: #56cc7f99; }
+.bs-board-viewport.has-3d .bs-cell.own-setup.preview-bad, .bs-cell.own-setup.preview-bad { background: #e65555aa; }
+.bs-board-viewport.is-aquatoria { overflow: hidden; }
+.bs-board-viewport.is-aquatoria .bs-grid { display: block; width: 100%; height: 100%; padding: 0; background: #0b344d; border-radius: 0; }
+.bs-physical-grid { position: absolute; z-index: 1; left: 0; top: 0; display: grid; gap: 0; width: max-content; transform-origin: 0 0; }
+.is-aquatoria .bs-cell.enemy.fog::before, .is-aquatoria .bs-cell.enemy.clearing-water::before,
+.is-aquatoria .bs-shot-ball,.is-aquatoria .bs-shot-cloud,.is-aquatoria .bs-shot-splash,.is-aquatoria .bs-wreck { display: none; }
+.is-aquatoria .bs-cell.hit::after { display: none; }
+.is-aquatoria .bs-cell.enemy:hover:not(:disabled) { outline: 1px solid #edddb6; }
+.bs-board-viewport.is-aquatoria.is-dragging { cursor: grabbing; }
+.bs-aquatoria { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.is-aquatoria .bs-label { z-index: 1; background: transparent; color: #d8e5f0; text-shadow: 0 1px 2px #001421; }
+.is-aquatoria .bs-cell { z-index: 1; background: transparent; box-shadow: inset -1px -1px #b0d0df37; }
+.is-aquatoria .bs-cell.enemy.fog { box-shadow: inset -1px -1px #4a5c7138; }
+.is-aquatoria .bs-cell.ship { background: transparent; }
+.bs-cell.hit::after {
+  content: ""; position: absolute; inset: 12%; pointer-events: none;
+  border-radius: 32%; box-shadow: inset 0 0 0 1px #edb86b; background: #c9843620;
+}
+.bs-cell.hit .bs-wreck { z-index: 1; }
+.bs-cell.hit .bs-shot-splash { border-radius: 34%; }
+.is-aquatoria .bs-cell.preview-ok { background: #56cc7f88; }
+.is-aquatoria .bs-cell.preview-bad { background: #e6555599; }
+.is-aquatoria .bs-cell.is-impacting { z-index: 3; }
+.bs-aquatoria-note { margin: 6px 0; }
+#battleship-root.is-wide { background: #101d28; inline-size: 100%; block-size: 100%; overflow: hidden; }
+#battleship-root.is-fullscreen-fallback { position: fixed; inset: 0; z-index: 500; }
+#battleship-root.is-wide .bs-shell { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%; max-width: none; margin: 0; padding: 8px; gap: 6px; border: 0; border-radius: 0; }
+#battleship-root.is-wide .bs-topbar { margin: 0; gap: 6px; }
+#battleship-root.is-wide .bs-status-banner { display: flex; gap: 5px 18px; flex-wrap: wrap; padding: 4px 6px; margin: 0; }
+#battleship-root.is-wide .bs-controls, #battleship-root.is-wide .bs-dock, #battleship-root.is-wide .bs-aquatoria-note { margin: 0; }
+#battleship-root.is-wide .bs-log { display: none; }
+#battleship-root.is-wide .bs-boards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; align-items: stretch; overflow: hidden; padding: 0; }
+#battleship-root.is-wide .bs-board-wrap { display: flex; flex-direction: column; width: 100%; height: 100%; max-width: none; min-height: 0; }
+#battleship-root.is-wide .bs-board-wrap h3 { margin: 0 0 4px; font-size: .9rem; }
+#battleship-root.is-wide .bs-board-viewport { flex: 1; min-height: 0; height: auto; max-height: none; }
+@media (max-width: 720px) and (orientation: portrait) {
+  #battleship-root.is-wide .bs-boards { grid-template-columns: minmax(0,1fr); grid-template-rows: repeat(2,minmax(0,1fr)); }
+}
+</style>
+</head>
+<body class="phase-dawn">
+  <audio id="captain-bg-audio" loop preload="metadata"></audio>
+
+  <header id="top-bar" class="top-bar" hidden>
+    <div class="top-bar__left">
+      <span class="captain-badge">⚓ Капитан: <strong id="display-nickname"></strong></span>
+      <span class="phase-pill">
+        <span id="phase-pill-icon">🌅</span>
+        <span id="phase-pill-text">Рассвет</span>
+      </span>
+    </div>
+    <div class="top-bar__right">
+      <button id="btn-audio-toggle" class="btn btn-ghost" type="button">🔊 <span id="audio-status-label">Звук вкл</span></button>
+    </div>
+  </header>
+
+  <main class="desk-wrapper">
+    <section id="screen-start" class="screen card">
+      <div class="crest">🧭</div>
+      <h1>Стол Капитана</h1>
+      <p class="subtitle">Морские баталии, навигационные карты и судовой журнал</p>
+      <button id="btn-to-access" class="btn btn-primary" type="button">Войти в каюту</button>
+    </section>
+
+    <section id="screen-access" class="screen card" hidden>
+      <h2>Шифр доступа</h2>
+      <p class="subtitle">Введите код допуска к капитанскому столу (по умолчанию: 1234)</p>
+      <div class="form-row">
+        <input id="input-access-code" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off" />
+        <button id="btn-verify-code" class="btn btn-primary" type="button">Открыть</button>
+      </div>
+      <p id="access-error" class="error-msg" hidden>Неверный шифр доступа. Попробуйте ещё раз.</p>
+    </section>
+
+    <section id="screen-games" class="screen card" hidden>
+      <h2>Судовые игры</h2>
+      <p class="subtitle">Выберите настольную партию</p>
+      <div id="select-battleship" class="game-tile" tabindex="0" role="button">
+        <div class="game-tile__icon">⚓</div>
+        <div class="game-tile__body">
+          <h3>Морской Бой</h3>
+          <p>Эскадра от 5×5 до 30×30: линейные, квадратные и фигурные корабли, сетевой бой и дуэль с ботом</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="screen-lobby" class="screen card" hidden>
+      <div class="screen-header">
+        <button id="btn-back-to-games" class="btn btn-ghost" type="button">← К играм</button>
+        <h2>Подготовка к походу</h2>
+      </div>
+
+      <div class="lobby-section">
+        <label class="section-label">Имя капитана</label>
+        <div id="nick-setup-block" class="form-row">
+          <input id="input-nickname" type="text" maxlength="24" placeholder="Например, Капитан Флинт" />
+          <button id="btn-save-nick" class="btn btn-secondary" type="button">Записать</button>
+        </div>
+        <div class="nick-actions">
+          <button id="btn-change-nick" class="btn btn-link" type="button">Сменить имя</button>
+        </div>
+      </div>
+
+      <div class="lobby-section">
+        <label class="section-label">Звание и размер акватории</label>
+        <div id="lobby-rank-grid" class="rank-grid"></div>
+        <button id="btn-practice" class="btn btn-primary btn-wide" type="button">Практика с ботом</button>
+      </div>
+
+      <div class="lobby-section">
+        <label class="section-label" for="input-room-code">Код комнаты (для игры вдвоём с разных устройств)</label>
+        <div class="form-row">
+          <input id="input-room-code" type="text" maxlength="10" placeholder="Введите общий код" />
+          <button id="btn-create-room" class="btn btn-secondary" type="button">Создать комнату</button>
+        </div>
+        <button id="btn-join-room" class="btn btn-primary btn-wide" type="button">Войти в комнату</button>
+      </div>
+
+      <p id="lobby-error" class="error-msg" hidden></p>
+    </section>
+
+    <section id="screen-game" class="screen game-screen" hidden>
+      <div id="battleship-root"></div>
+    </section>
+  </main>
+
+  <dialog id="fleet3d-dialog" class="fleet3d-dialog" aria-label="3D-обзор своего флота">
+    <div class="fleet3d-tools">
+      <label>Флот <select id="fleet3d-ship"></select></label>
+      <label>Наклон камеры <input id="fleet3d-tilt" type="range" min="12" max="88" value="65" /></label>
+      <button id="fleet3d-reset" class="btn btn-secondary" type="button">Сбросить вид</button>
+      <form method="dialog"><button class="btn btn-ghost">Закрыть</button></form>
+    </div>
+    <canvas id="fleet3d-canvas" tabindex="0" aria-label="Интерактивный вид кораблей на воде" aria-describedby="fleet3d-controls"></canvas>
+    <p id="fleet3d-controls">Правая кнопка — сдвиг камеры · Левая или Shift + правая — поворот · Колесо — масштаб</p>
+    <p id="fleet3d-status" role="status"></p>
+  </dialog>
+  <script>
+    const { RANKS, SHAPE_TEMPLATES, getFleetSpecForSize, rotateOffsets, CONFIRMED_WATER, revealSunkShip } = battleshipRules;
+    const SHOT_EFFECT_MS = 880;
+    const ROOM_CODE_PATTERN = /^[A-Z0-9]{4,10}$/;
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[char]);
+
+    function getColLabels(size) {
+      const alphabet = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ';
+      const labels = [];
+      for (let i = 0; i < size; i++) {
+        if (i < alphabet.length) {
+          labels.push(alphabet[i]);
+        } else {
+          const first = alphabet[Math.floor((i - alphabet.length) / alphabet.length) % alphabet.length];
+          const second = alphabet[(i - alphabet.length) % alphabet.length];
+          labels.push(`${first}${second}`);
+        }
+      }
+      return labels;
+    }
+
+    const DAY_NIGHT_PHASES = [
+      {
+        id: 'dawn',
+        name: 'Рассвет',
+        icon: '🌅',
+        cssClass: 'phase-dawn',
+        trackPart: 'day',
+        durationMs: 25000,
+        logMessage: '🌅 Занимается рассвет — начинается первая часть трека.'
+      },
+      {
+        id: 'day',
+        name: 'День',
+        icon: '☀️',
+        cssClass: 'phase-day',
+        trackPart: 'day',
+        durationMs: 45000,
+        logMessage: '☀️ Полный день в акватории — звучит дневная часть.'
+      },
+      {
+        id: 'sunset',
+        name: 'Закат',
+        icon: '🌇',
+        cssClass: 'phase-sunset',
+        trackPart: 'night',
+        durationMs: 18000,
+        logMessage: '🌇 Солнце клонится к закату — плавный переход в ночную часть.'
+      },
+      {
+        id: 'night',
+        name: 'Ночь',
+        icon: '🌙',
+        cssClass: 'phase-night',
+        trackPart: 'night',
+        durationMs: 60000,
+        logMessage: '🌙 Наступила ночь — звучит ночная часть трека.'
+      }
+    ];
+
+    const TRACK_PARTS = {
+      day: {
+        trackUrl: './assets/tracks/day.mp3',
+        volume: 0.45
+      },
+      night: {
+        trackUrl: './assets/tracks/night.mp3',
+        volume: 0.4
+      }
+    };
+
+    class CaptainAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.trackPart = 'day';
+        this.musicRank = null;
+        this.musicCycle = [];
+        this.musicIndex = 0;
+        this.mainTrackPart = 'day';
+        this.isNightMood = false;
+        this.isPlayingSynth = false;
+        this.isPlayingMp3 = false;
+        this.timerId = null;
+        this.fadeTimerId = null;
+        this.bar = 0;
+        this.audioEl = typeof document !== 'undefined' ? document.getElementById('captain-bg-audio') : null;
+        if (this.audioEl) {
+          this.audioEl.addEventListener('ended', () => {
+            if (!this.musicCycle.length || this.muted) return;
+            this.musicIndex = (this.musicIndex + 1) % this.musicCycle.length;
+            if (this.musicIndex === 0) this.musicCycle = battleshipMusic.musicCycleForRank(this.musicRank);
+            this.mainTrackPart = this.trackPart;
+            this.startAmbient();
+          });
+          this.audioEl.addEventListener('error', () => {
+            this.isPlayingMp3 = false;
+            if (!this.muted) {
+              this._startSynthAmbient();
+            }
+          });
+        }
+      }
+
+      _ensureContext() {
+        if (!this.ctx && typeof window !== 'undefined') {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      unlockAndPlayCurrent() {
+        this._ensureContext();
+        if (!this.muted) {
+          this.startAmbient();
+        }
+      }
+
+      setMusicRank(rankId) {
+        if (this.musicRank === rankId) return;
+        this.musicRank = rankId;
+        this.musicCycle = battleshipMusic.musicCycleForRank(rankId);
+        this.musicIndex = 0;
+        if (!this.muted) this.startAmbient();
+      }
+
+      setTrackPart(partId, isNightMood = false, autoplay = true) {
+        const nextPart = partId && TRACK_PARTS[partId] ? partId : 'day';
+        const changed = nextPart !== this.trackPart;
+        this.trackPart = nextPart;
+        this.isNightMood = Boolean(isNightMood);
+        if (this.musicCycle.length) return;
+
+        if (autoplay && !this.muted) {
+          this._ensureContext();
+          if (changed && this.isPlayingMp3 && this.audioEl) {
+            this._fadeVolume(0, 45, 0.05);
+            setTimeout(() => {
+              if (!this.muted) {
+                this._tryPlayMp3Track().then((started) => {
+                  if (!started) this._startSynthAmbient();
+                });
+              }
+            }, 650);
+          } else {
+            this.startAmbient();
+          }
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+          this.stopAmbient();
+        } else {
+          this._ensureContext();
+          this.startAmbient();
+        }
+        return this.muted;
+      }
+
+      _fadeVolume(targetVol, stepMs = 50, stepSize = 0.04) {
+        if (!this.audioEl) return;
+        if (this.fadeTimerId) {
+          clearInterval(this.fadeTimerId);
+          this.fadeTimerId = null;
+        }
+        this.fadeTimerId = setInterval(() => {
+          if (!this.audioEl) return;
+          const cur = this.audioEl.volume;
+          if (Math.abs(cur - targetVol) <= stepSize) {
+            this.audioEl.volume = Math.max(0, Math.min(1, targetVol));
+            if (targetVol === 0) {
+              this.audioEl.pause();
+            }
+            clearInterval(this.fadeTimerId);
+            this.fadeTimerId = null;
+            return;
+          }
+          this.audioEl.volume = cur < targetVol
+            ? Math.min(1, cur + stepSize)
+            : Math.max(0, cur - stepSize);
+        }, stepMs);
+      }
+
+      _tryPlayMp3Track() {
+        const inMatch = this.musicCycle.length > 0;
+        const selected = this.musicCycle[this.musicIndex];
+        const mainPart = inMatch ? this.mainTrackPart : this.trackPart;
+        const cfg = selected
+          ? { trackUrl: './assets/tracks/' + selected.file, volume: 0.40 }
+          : TRACK_PARTS[mainPart];
+        if (this.audioEl) this.audioEl.loop = !inMatch;
+        if (!this.audioEl || !cfg.trackUrl) return Promise.resolve(false);
+
+        const targetUrl = new URL(cfg.trackUrl, window.location.href).href;
+        const alreadyLoaded = this.audioEl.src === targetUrl && this.audioEl.error === null;
+
+        if (!alreadyLoaded) {
+          this.audioEl.src = cfg.trackUrl;
+          this.audioEl.volume = 0;
+          this.audioEl.load();
+        }
+
+        return this.audioEl.play().then(() => {
+          if (this.audioEl.src !== targetUrl || this.muted) return false;
+          this.isPlayingMp3 = true;
+          this._stopSynthAmbient();
+          this._fadeVolume(cfg.volume ?? 0.45);
+          return true;
+        }).catch(() => {
+          this.isPlayingMp3 = false;
+          return false;
+        });
+      }
+
+      _playWarmTone(freq, {
+        duration = 1.6,
+        attack = 0.28,
+        release = 0.65,
+        type = 'sine',
+        cutoff = 650,
+        volume = 0.035,
+        detuneCents = 0,
+        slideTo = null
+      } = {}) {
+        if (this.muted || !this.ctx || this.isPlayingMp3) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (detuneCents) {
+            osc.detune.setValueAtTime(detuneCents, now);
+          }
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+          }
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(cutoff, now);
+          filter.Q.setValueAtTime(0.6, now);
+
+          const safeAtk = Math.min(attack, duration * 0.45);
+          const safeRel = Math.min(release, duration * 0.5);
+          const peak = Math.max(0.0002, volume);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(peak, now + safeAtk);
+          gain.gain.setTargetAtTime(0.0001, now + Math.max(safeAtk, duration - safeRel), safeRel / 3);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.08);
+        } catch (_) {}
+      }
+
+      _playWaveNoise(duration = 2.2, peakGain = 0.014) {
+        if (this.muted || !this.ctx || this.isPlayingMp3) return;
+        try {
+          const sampleRate = this.ctx.sampleRate;
+          const length = Math.floor(sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, length, sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            lastOut = (lastOut + 0.04 * white) / 1.04;
+            data[i] = lastOut * 3.2 * Math.sin((i / length) * Math.PI);
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(this.isNightMood ? 240 : 360, this.ctx.currentTime);
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(peakGain, this.ctx.currentTime + duration * 0.45);
+          gain.gain.linearRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+        } catch (_) {}
+      }
+
+      _startSynthAmbient() {
+        if (this.muted || this.isPlayingMp3) return;
+        this._ensureContext();
+        if (!this.ctx) return;
+
+        if (this.timerId) {
+          clearInterval(this.timerId);
+          this.timerId = null;
+        }
+        this.isPlayingSynth = true;
+
+        const dayProgression = [
+          { bass: 73.42,  pad: [146.83, 220.0, 293.66], melody: 440.0 },
+          { bass: 65.41,  pad: [130.81, 196.0, 261.63], melody: 392.0 },
+          { bass: 58.27,  pad: [116.54, 174.61, 233.08], melody: 349.23 },
+          { bass: 55.0,   pad: [110.0, 164.81, 220.0],  melody: 329.63 }
+        ];
+
+        const nightProgression = [
+          { bass: 55.0,   pad: [110.0, 164.81, 207.65], melody: 329.63 },
+          { bass: 49.0,   pad: [98.0,  146.83, 196.0],  melody: 293.66 },
+          { bass: 43.65,  pad: [87.31, 130.81, 174.61], melody: 261.63 },
+          { bass: 41.2,   pad: [82.41, 123.47, 164.81], melody: 246.94 }
+        ];
+
+        const tick = () => {
+          if (this.muted || !this.ctx || this.isPlayingMp3) return;
+          const list = this.isNightMood ? nightProgression : dayProgression;
+          const step = list[this.bar % list.length];
+          this.bar += 1;
+
+          const phraseDur = this.isNightMood ? 3.4 : 2.6;
+
+          this._playWarmTone(step.bass, {
+            duration: phraseDur,
+            attack: 0.45,
+            release: 1.1,
+            type: 'sine',
+            cutoff: this.isNightMood ? 210 : 280,
+            volume: this.isNightMood ? 0.05 : 0.055
+          });
+
+          step.pad.forEach((freq, idx) => {
+            this._playWarmTone(freq, {
+              duration: phraseDur * 0.95,
+              attack: 0.5 + idx * 0.08,
+              release: 1.0,
+              type: this.isNightMood ? 'sine' : 'triangle',
+              cutoff: this.isNightMood ? 420 : 580,
+              volume: this.isNightMood ? 0.022 : 0.024,
+              detuneCents: idx % 2 === 0 ? -5 : 5
+            });
+          });
+
+          if (this.bar % 2 === 0) {
+            setTimeout(() => {
+              this._playWarmTone(step.melody, {
+                duration: phraseDur * 0.65,
+                attack: 0.35,
+                release: 0.8,
+                type: 'sine',
+                cutoff: this.isNightMood ? 520 : 720,
+                volume: this.isNightMood ? 0.024 : 0.028
+              });
+            }, 450);
+          }
+
+          if (this.bar % 2 === 1) {
+            this._playWaveNoise(phraseDur * 0.85, this.isNightMood ? 0.01 : 0.015);
+          }
+        };
+
+        tick();
+        this.timerId = setInterval(tick, this.isNightMood ? 2900 : 2200);
+      }
+
+      _stopSynthAmbient() {
+        this.isPlayingSynth = false;
+        if (this.timerId) {
+          clearInterval(this.timerId);
+          this.timerId = null;
+        }
+      }
+
+      startAmbient() {
+        if (this.muted) return;
+        this._ensureContext();
+        this._tryPlayMp3Track().then((startedMp3) => {
+          if (!startedMp3 && !this.muted && !this.isPlayingSynth) {
+            this._startSynthAmbient();
+          }
+        });
+      }
+
+      stopAmbient() {
+        this._stopSynthAmbient();
+        this.isPlayingMp3 = false;
+        if (this.audioEl) {
+          this._fadeVolume(0, 40, 0.08);
+        }
+      }
+
+      playCue(cueName) {
+        if (this.muted) return;
+        this._ensureContext();
+        if (!this.ctx) return;
+
+        const prevMp3 = this.isPlayingMp3;
+        this.isPlayingMp3 = false;
+        try {
+          if (cueName === 'ink') {
+            this._playWarmTone(420, { duration: 0.14, attack: 0.02, release: 0.08, type: 'sine', cutoff: 900, volume: 0.035, slideTo: 500 });
+          } else if (cueName === 'shot') {
+            this._playWarmTone(145, { duration: 0.28, attack: 0.015, release: 0.18, type: 'sine', cutoff: 450, volume: 0.065, slideTo: 52 });
+            this._playWaveNoise(0.3, 0.025);
+          } else if (cueName === 'hit') {
+            this._playWarmTone(115, { duration: 0.34, attack: 0.015, release: 0.22, type: 'triangle', cutoff: 520, volume: 0.065, slideTo: 45 });
+            setTimeout(() => {
+              this._playWarmTone(78, { duration: 0.36, attack: 0.02, release: 0.24, type: 'sine', cutoff: 320, volume: 0.06, slideTo: 36 });
+            }, 90);
+          } else if (cueName === 'miss') {
+            this._playWarmTone(260, { duration: 0.22, attack: 0.02, release: 0.14, type: 'sine', cutoff: 550, volume: 0.035, slideTo: 165 });
+            this._playWaveNoise(0.24, 0.018);
+          } else if (cueName === 'win') {
+            [293.66, 369.99, 440.0, 587.33].forEach((f, idx) => {
+              setTimeout(() => {
+                this._playWarmTone(f, { duration: 0.55, attack: 0.05, release: 0.3, type: 'triangle', cutoff: 900, volume: 0.045 });
+              }, idx * 170);
+            });
+          }
+        } finally {
+          this.isPlayingMp3 = prevMp3;
+        }
+      }
+    }
+
+    const captainAudio = new CaptainAudioEngine();
+
+    class DayNightCycleController {
+      constructor(onPhaseChange) {
+        this.onPhaseChange = onPhaseChange || (() => {});
+        this.phaseIndex = 0;
+        this.timeoutId = null;
+        this.started = false;
+      }
+
+      getCurrentPhase() {
+        return DAY_NIGHT_PHASES[this.phaseIndex] || DAY_NIGHT_PHASES[0];
+      }
+
+      startFromDawn({ autoplayMusic = true } = {}) {
+        this.phaseIndex = 0;
+        this.started = true;
+        this._applyCurrentPhase({ autoplayMusic });
+      }
+
+      _applyCurrentPhase({ autoplayMusic = true } = {}) {
+        const phase = this.getCurrentPhase();
+        document.body.classList.remove('phase-dawn', 'phase-day', 'phase-sunset', 'phase-night');
+        document.body.classList.add(phase.cssClass);
+
+        const iconEl = document.getElementById('phase-pill-icon');
+        const textEl = document.getElementById('phase-pill-text');
+        if (iconEl) iconEl.textContent = phase.icon;
+        if (textEl) textEl.textContent = phase.name;
+
+        const isNightMood = phase.id === 'sunset' || phase.id === 'night';
+        captainAudio.setTrackPart(phase.trackPart, isNightMood, autoplayMusic);
+        this.onPhaseChange(phase);
+
+        if (this.timeoutId) {
+          clearTimeout(this.timeoutId);
+          this.timeoutId = null;
+        }
+
+        if (phase.durationMs > 0) {
+          this.timeoutId = setTimeout(() => {
+            this.phaseIndex = (this.phaseIndex + 1) % DAY_NIGHT_PHASES.length;
+            this._applyCurrentPhase({ autoplayMusic: true });
+          }, phase.durationMs);
+        }
+      }
+    }
+
+    function formatTimeNow(ts = Date.now()) {
+      const d = new Date(ts);
+      return d.toLocaleTimeString('ru-RU', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function getOrCreateDeviceId() {
+      try {
+        const key = 'captain_hub_device_id';
+        let id = sessionStorage.getItem(key) || localStorage.getItem(key);
+        if (!id) {
+          id = `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        }
+        sessionStorage.setItem(key, id);
+        localStorage.setItem(key, id);
+        return id;
+      } catch (_) {
+        return `dev-${Math.random().toString(36).slice(2, 9)}`;
+      }
+    }
+
+    function createEmptyGrid(size, height = size) {
+      return Array.from({ length: height }, () => Array(size).fill(0));
+    }
+
+    function inBounds(r, c, size, height = size) {
+      return r >= 0 && r < height && c >= 0 && c < size;
+    }
+
+    function canPlaceOffsets(grid, size, r, c, offsets, ignoreShipId = null) {
+      for (const [dr, dc] of offsets) {
+        const nr = r + dr;
+        const nc = c + dc;
+        if (!inBounds(nr, nc, size, grid.length)) return false;
+        for (let adjR = -1; adjR <= 1; adjR++) {
+          for (let adjC = -1; adjC <= 1; adjC++) {
+            const ar = nr + adjR;
+            const ac = nc + adjC;
+            if (inBounds(ar, ac, size, grid.length)) {
+              const cellVal = grid[ar][ac];
+              if (cellVal !== 0 && cellVal !== ignoreShipId) {
+                return false;
+              }
+            }
+          }
+        }
+      }
+      return true;
+    }
+
+    function generateRandomFleetForSize(size, height = size) {
+      const spec = getFleetSpecForSize(size);
+      for (let attempt = 0; attempt < 300; attempt++) {
+        const grid = createEmptyGrid(size, height);
+        const ships = [];
+        let ok = true;
+
+        spec.forEach((shapeKey, idx) => {
+          if (!ok) return;
+          const tpl = SHAPE_TEMPLATES[shapeKey] || SHAPE_TEMPLATES.line1;
+          const shipId = idx + 1;
+          let placed = false;
+
+          for (let tries = 0; tries < 140; tries++) {
+            const rot = Math.floor(Math.random() * 4);
+            const offsets = rotateOffsets(tpl.cells, rot);
+            const r = Math.floor(Math.random() * height);
+            const c = Math.floor(Math.random() * size);
+
+            if (canPlaceOffsets(grid, size, r, c, offsets)) {
+              const cells = offsets.map(([dr, dc]) => {
+                const nr = r + dr;
+                const nc = c + dc;
+                grid[nr][nc] = shipId;
+                return [nr, nc];
+              });
+              ships.push({
+                id: shipId,
+                shapeKey,
+                label: tpl.label,
+                len: cells.length,
+                cells,
+                hits: 0
+              });
+              placed = true;
+              break;
+            }
+          }
+
+          if (!placed) {
+            ok = false;
+          }
+        });
+
+        if (ok) return { grid, ships };
+      }
+
+      // Резервная расстановка без коллизий, если плотный уровень
+      const grid = createEmptyGrid(size, height);
+      const ships = spec.map((shapeKey, idx) => {
+        const tpl = SHAPE_TEMPLATES[shapeKey] || SHAPE_TEMPLATES.line1;
+        return {
+          id: idx + 1,
+          shapeKey,
+          label: tpl.label,
+          len: tpl.cells.length,
+          cells: [],
+          hits: 0
+        };
+      });
+      return { grid, ships };
+    }
+
+    class BattleshipGame {
+      constructor({ roomCode, playerName, rankId, network, onExit }) {
+        this.roomCode = roomCode;
+        this.playerName = playerName;
+        this.rank = RANKS.find((r) => r.id === rankId) || RANKS.find(r => r.id === 'matros');
+        this.network = network;
+        this.onExit = onExit || (() => {});
+        this.root = document.getElementById('battleship-root');
+        this.mode = 'pvp';
+        this.round = null;
+        const savedView = localStorage.getItem('captain_board_view');
+        this.boardMode = ['scheme','3d','aquatoria'].includes(savedView) ? savedView : 'aquatoria';
+        this.aquatoriaFallback = false;
+        this.aquatoriaCameras = {};
+        this.isFullscreen = false;
+        this._fullscreenChange = () => {
+          if (this.isFullscreen && !document.fullscreenElement && !this.root.classList.contains("is-fullscreen-fallback")) {
+            this.isFullscreen = false;
+            this.root.classList.remove("is-wide");
+            this.render();
+          }
+        };
+        document.addEventListener('fullscreenchange', this._fullscreenChange);
+        this.activeBoard = 'own';
+        this.boardFrames = {};
+        this.peerConnected = false;
+        this.peerName = 'Соперник';
+        this.networkStatus = `Комната ${this.roomCode}: ожидание второго капитана...`;
+        this.myReady = false;
+        this.peerReady = false;
+        this.phase = 'setup';
+        this.myTurn = false;
+        this.winnerText = '';
+        this.logs = [];
+        this.rotation = 0;
+        this.selectedShipId = 1;
+        this._keyHandler = (e) => {
+          if (document.querySelector('dialog[open]')) return;
+          if (e.key === 'Escape' && this.root.classList.contains('is-fullscreen-fallback')) {
+            this.toggleFullscreen();
+            return;
+          }
+          if (window.boardView?.key(this, e)) return;
+          if (this.phase !== 'setup' || this.myReady) return;
+          const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+          const k = String(e.key || '').toLowerCase();
+          if (k === 'r' || k === 'к' || e.code === 'KeyR') {
+            e.preventDefault();
+            this.rotation = (this.rotation + 1) % 4;
+            this._log(`🔄 Поворот фигуры: ${this.rotation * 90}° (клавиша ${e.key.toUpperCase()})`);
+            this.render();
+          }
+        };
+        document.addEventListener('keydown', this._keyHandler);
+        this._resetBoards();
+        this.render();
+      }
+
+      get size() {
+        return this.rank.size;
+      }
+
+      get height() {
+        return this.rank.height ?? this.size;
+      }
+
+      _resetBoards() {
+        const sz = this.size;
+        const spec = getFleetSpecForSize(sz);
+        this.myGrid = createEmptyGrid(sz, this.height);
+        this.myShips = spec.map((shapeKey, idx) => {
+          const tpl = SHAPE_TEMPLATES[shapeKey] || SHAPE_TEMPLATES.line1;
+          return {
+            id: idx + 1,
+            shapeKey,
+            label: tpl.label,
+            len: tpl.cells.length,
+            cells: [],
+            hits: 0
+          };
+        });
+        this.enemyGrid = createEmptyGrid(sz, this.height);
+        this.boardCameras = { own: { x: 0, y: 0, scale: 1 }, enemy: { x: 0, y: 0, scale: 1 } };
+        this.shotEffects = { own: new Map(), enemy: new Map() };
+        this.visualHits = { own: new Map(), enemy: new Map() };
+        this.fogReveals = new Map();
+        this.botFleet = null;
+        this.botTargets = [];
+        this.myReady = false;
+        this.peerReady = false;
+        this.phase = 'setup';
+        this.myTurn = false;
+        this.winnerText = '';
+        this.selectedShipId = this.myShips[0]?.id || 1;
+        this.logs = [
+          `Звание «${this.rank.name}» (поле ${sz}×${this.height}). Поле пустое — выберите корабль и расставьте его сами.`
+        ];
+      }
+
+      _switchRank(nextRankId) {
+        const nextRank = RANKS.find((r) => r.id === nextRankId);
+        if (!nextRank || nextRank.id === this.rank.id) return;
+        this.rank = nextRank;
+        this._resetBoards();
+        this._log(`🧭 Переключён уровень: ${nextRank.name} (поле ${nextRank.size}×${nextRank.height ?? nextRank.size}).`);
+        this.render();
+      }
+
+      _clearFleet() {
+        const sz = this.size;
+        const spec = getFleetSpecForSize(sz);
+        this.myGrid = createEmptyGrid(sz, this.height);
+        this.myShips = spec.map((shapeKey, idx) => {
+          const tpl = SHAPE_TEMPLATES[shapeKey] || SHAPE_TEMPLATES.line1;
+          return {
+            id: idx + 1,
+            shapeKey,
+            label: tpl.label,
+            len: tpl.cells.length,
+            cells: [],
+            hits: 0
+          };
+        });
+        this.myReady = false;
+        this.selectedShipId = 1;
+        this._log('🧹 Поле очищено. Выберите корабль и кликните по клетке своего поля.');
+      }
+
+      _placeShipAt(r, c) {
+        if (this.phase !== 'setup') return;
+        const sz = this.size;
+        const colLabels = getColLabels(sz);
+        const clickedId = this.myGrid[r][c];
+        const ship = this.myShips.find((s) => s.id === (clickedId || this.selectedShipId));
+        if (!ship) return;
+
+        const tpl = SHAPE_TEMPLATES[ship.shapeKey] || SHAPE_TEMPLATES.line1;
+        const offsets = rotateOffsets(tpl.cells, this.rotation);
+
+        if (clickedId && ship.cells.length > 0) {
+          this.selectedShipId = ship.id;
+          this._log('Выбран корабль «' + ship.label + '». Нажмите свободную клетку, чтобы переместить его.');
+          this.render();
+          return;
+        }
+
+        if (!canPlaceOffsets(this.myGrid, sz, r, c, offsets, ship.id)) {
+          this._log(`⚠️ Нельзя поставить «${ship.label}» в ${colLabels[c]}${r + 1} (проверьте границы и соседние клетки).`);
+          this.render();
+          return;
+        }
+
+        if (ship.cells.length > 0) {
+          for (const [sr, sc] of ship.cells) {
+            this.myGrid[sr][sc] = 0;
+          }
+        }
+
+        const cells = offsets.map(([dr, dc]) => {
+          const nr = r + dr;
+          const nc = c + dc;
+          this.myGrid[nr][nc] = ship.id;
+          return [nr, nc];
+        });
+        ship.cells = cells;
+        this.myReady = false;
+        this._log(`⚓ Поставлен «${ship.label}» на ${colLabels[c]}${r + 1}.`);
+
+        const nextUnplaced = this.myShips.find((s) => s.cells.length === 0);
+        if (nextUnplaced) {
+          this.selectedShipId = nextUnplaced.id;
+        }
+        this.render();
+      }
+
+      startPractice() {
+        if (!this._allShipsPlaced()) {
+          const fleet = generateRandomFleetForSize(this.size, this.height);
+          this.myGrid = fleet.grid;
+          this.myShips = fleet.ships;
+        }
+        this.botFleet = generateRandomFleetForSize(this.size, this.height);
+        if (!this._allShipsPlaced() || this.botFleet.ships.some(ship => ship.cells.length !== ship.len)) {
+          this.roomStatus('Не удалось расставить флот. Попробуйте ещё раз.', false);
+          return;
+        }
+        captainAudio.playCue('ink');
+        this.network?.disconnect();
+        this.network = null;
+        this.roomCode = 'Практика';
+        this.mode = 'bot';
+        this.myGrid = this.myGrid.map(row => row.map(value => value ? 1 : 0));
+        this.phase = 'battle';
+        this.myTurn = true;
+        this.myReady = true;
+        this.networkStatus = 'Тренировочный бой против бота';
+        captainAudio.setMusicRank(this.rank.id);
+        this._log('🔥 Бой против Адмирала-бота начался! Ваш выстрел.');
+        this.render();
+      }
+
+      _allShipsPlaced() {
+        return this.myShips.every((s) => Array.isArray(s.cells) && s.cells.length === s.len);
+      }
+
+      _log(text) {
+        this.logs.unshift(text);
+        if (this.logs.length > 40) this.logs.pop();
+      }
+
+      notifyCyclePhase(phase) {
+        if (phase?.logMessage) {
+          this._log(phase.logMessage);
+          const journal = this.root?.querySelector('.bs-log');
+          if (!journal) return;
+          const message = document.createElement('div');
+          message.textContent = phase.logMessage;
+          journal.prepend(message);
+          while (journal.children.length > this.logs.length) journal.lastElementChild.remove();
+        }
+      }
+
+      roomStatus(message, disconnected) {
+        if (disconnected) {
+          this.peerConnected = false;
+          this.myTurn = false;
+        }
+        this.networkStatus = message;
+        this.render();
+      }
+
+      applyRoomState(state) {
+        this.roomCode = state.code;
+        const rank = RANKS.find(item => item.id === state.rankId);
+        const newRound = this.round != null && this.round !== state.round;
+        const previousReady = this.myReady;
+        const previousPeerReady = this.peerReady;
+        const previousPhase = this.phase;
+        if (newRound || rank.id !== this.rank.id) {
+          this.rank = rank;
+          this._resetBoards();
+          if (newRound) this._log('🔄 Началась расстановка новой партии.');
+        }
+        this.round = state.round;
+        captainAudio.setMusicRank(rank.id);
+        this.serverPeer = state.peer;
+        const status = state.peer
+          ? (state.peer.online ? 'В комнате: ' + this.playerName + ' и ' + state.peer.name + ' (вход в ' + formatTimeNow(state.peer.joined) + ')'
+            : 'Соперник временно отключился. Ждём восстановления связи…')
+          : 'Ждём второго капитана по ссылке или коду.';
+        const changed = newRound || this.renderedRank !== rank.id || this.networkStatus !== status ||
+          this.phase !== state.phase || this.myTurn !== state.myTurn ||
+          this.myReady !== state.ready || this.peerReady !== Boolean(state.peer?.ready) || state.shots.length;
+        this.renderedRank = rank.id;
+        this.networkStatus = status;
+        this.peerConnected = Boolean(state.peer?.online);
+        this.peerName = state.peer?.name || 'Соперник';
+        this.myReady = state.ready;
+        this.peerReady = Boolean(state.peer?.ready);
+        this.phase = state.phase;
+        this.myTurn = state.myTurn;
+        if (state.own) this.myGrid = state.own;
+        if (state.enemy) this.enemyGrid = state.enemy;
+
+        if (this.myReady && !previousReady) this._log('✅ ' + this.playerName + ' готов играть.');
+        if (this.peerReady && !previousPeerReady) this._log('✅ ' + this.peerName + ' готов играть.');
+        if (this.phase === 'battle' && previousPhase === 'setup') this._log('🔥 Оба капитана готовы! Бой начался.');
+        for (const shot of state.shots) {
+          const outgoing = shot.slot === state.slot;
+          this.showShot(outgoing, shot.r, shot.c);
+          if (outgoing && shot.water) this.showWaterReveal(shot.water);
+          const coordinate = getColLabels(this.size)[shot.c] + (shot.r + 1);
+          const actor = shot.slot === state.slot ? 'Ваш выстрел' : 'Выстрел капитана ' + this.peerName;
+          const result = { miss: '💦 мимо', hit: '✦ попадание', sunk: '⚓ корабль потоплен' }[shot.outcome];
+          captainAudio.playCue(shot.outcome === 'miss' ? 'miss' : 'hit');
+          this._log(actor + ' в ' + coordinate + ' — ' + result + '.');
+        }
+        if (this.phase === 'gameover' && previousPhase !== 'gameover') {
+          const won = state.winner === state.slot;
+          this.winnerText = won ? 'Победа, капитан ' + this.playerName + '!' : 'Победил ' + this.peerName + '!';
+          if (won) captainAudio.playCue('win');
+          this._log('🏁 ' + this.winnerText);
+        }
+        if (changed) this.render();
+      }
+
+
+      showWaterReveal(cells) {
+        if (!cells.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const start = performance.now();
+        const effects = this.fogReveals;
+        const keys = cells.map(([r, c]) => r * this.size + c);
+        for (const key of keys) effects.set(key, start);
+        setTimeout(() => {
+          if (this.phase === 'closed' || this.fogReveals !== effects) return;
+          for (const key of keys) effects.delete(key);
+          this.render();
+        }, SHOT_EFFECT_MS);
+      }
+
+      showShot(isEnemy, r, c) {
+        const key = r * this.size + c;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const effects = isEnemy ? this.shotEffects.enemy : this.shotEffects.own;
+        const start = performance.now();
+        effects.set(key, start);
+        const cinematic = isEnemy ? this.visualHits.enemy : this.visualHits.own;
+        cinematic.set(key, start);
+        for (const [cell, at] of cinematic) if (start-at>2400) cinematic.delete(cell);
+        setTimeout(() => {
+          if (this.phase === 'closed' || (effects !== this.shotEffects.own && effects !== this.shotEffects.enemy)) return;
+          effects.delete(key);
+          this.render();
+        }, SHOT_EFFECT_MS);
+      }
+
+      shootAt(r, c) {
+        if (this.phase !== 'battle' || !this.myTurn) return;
+        if (this.enemyGrid[r][c] !== 0) return;
+
+        captainAudio.playCue('shot');
+        if (this.mode === 'bot') {
+          this._shootBot(r, c);
+          return;
+        }
+        if (!this.peerConnected) return;
+        this.network?.update('fire', { r, c });
+      }
+
+      _shootBot(r, c) {
+        const cell = this.botFleet.grid[r][c];
+        let outcome = 'miss';
+        let sunkCells = null;
+
+        if (cell > 0) {
+          this.botFleet.grid[r][c] = 3;
+          const ship = this.botFleet.ships.find((s) => s.cells.some(([sr, sc]) => sr === r && sc === c));
+          if (ship) {
+            ship.hits += 1;
+            if (ship.hits >= ship.len) {
+              outcome = 'sunk';
+              sunkCells = ship.cells;
+            } else {
+              outcome = 'hit';
+            }
+          }
+        }
+
+        const allBotSunk = this.botFleet.ships.every((s) => s.hits >= s.len);
+        this.showShot(true, r, c);
+        this.enemyGrid[r][c] = outcome === 'miss' ? 2 : 3;
+        if (sunkCells) this.showWaterReveal(revealSunkShip(this.enemyGrid, sunkCells));
+        this.myTurn = outcome !== 'miss' && !allBotSunk;
+        const coordinate = getColLabels(this.size)[c] + (r + 1);
+        const result = { miss: '💦 мимо', hit: '✦ попадание', sunk: '⚓ корабль потоплен' }[outcome];
+        this._log('Ваш выстрел в ' + coordinate + ' — ' + result + '.');
+        captainAudio.playCue(outcome === 'miss' ? 'miss' : 'hit');
+        if (allBotSunk) {
+          this.phase = 'gameover';
+          this.winnerText = 'Победа, капитан ' + this.playerName + '!';
+          captainAudio.playCue('win');
+        }
+        this.render();
+
+        if (!allBotSunk && outcome === 'miss') {
+          setTimeout(() => this._botTurn(), SHOT_EFFECT_MS);
+        }
+      }
+
+      _botTurn() {
+        const sz = this.size;
+        if (this.phase !== 'battle' || this.mode !== 'bot') return;
+        const colLabels = getColLabels(sz);
+        let target = null;
+
+        while (this.botTargets.length > 0) {
+          const cand = this.botTargets.shift();
+          if (inBounds(cand[0], cand[1], sz, this.height) && this.myGrid[cand[0]][cand[1]] <= 1) {
+            target = cand;
+            break;
+          }
+        }
+        if (!target) {
+          const candidates = [];
+          for (let r = 0; r < this.height; r++) {
+            for (let c = 0; c < sz; c++) {
+              if (this.myGrid[r][c] <= 1) {
+                candidates.push([r, c]);
+              }
+            }
+          }
+          if (candidates.length === 0) return;
+          target = candidates[Math.floor(Math.random() * candidates.length)];
+        }
+
+        const [r, c] = target;
+        this.showShot(false, r, c);
+        const coordText = `${colLabels[c]}${r + 1}`;
+        const cell = this.myGrid[r][c];
+
+        if (cell > 0) {
+          this.myGrid[r][c] = 3;
+          const ship = this.myShips.find((s) => s.cells.some(([sr, sc]) => sr === r && sc === c));
+          if (ship) {
+            ship.hits += 1;
+            if (ship.hits >= ship.len) {
+              revealSunkShip(this.myGrid, ship.cells);
+              this.botTargets = [];
+              this._log(`⚓ Бот потопил ваш корабль (${coordText})!`);
+            } else {
+              this.botTargets.push([r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]);
+              this._log(`✦ Бот попал в ${coordText}!`);
+            }
+          }
+          captainAudio.playCue('hit');
+
+          if (this.myShips.every((s) => s.hits >= s.len)) {
+            this.phase = 'gameover';
+            this.myTurn = false;
+            this.winnerText = 'Адмирал-бот одержал победу!';
+            this.render();
+            return;
+          }
+          this.render();
+          setTimeout(() => this._botTurn(), 450);
+        } else {
+          this.myGrid[r][c] = 2;
+          captainAudio.playCue('miss');
+          this.myTurn = true;
+          this._log(`💦 Бот выстрелил в ${coordText} — мимо. Ваш ход!`);
+          this.render();
+        }
+      }
+
+      _cellPixelSize() {
+        const sz = this.size;
+        if (sz <= 8) return 32;
+        if (sz <= 10) return 29;
+        if (sz <= 15) return 24;
+        if (sz <= 20) return 20;
+        if (sz <= 25) return 17;
+        return 14;
+      }
+
+      _renderBoard(grid, isEnemy) {
+        const sz = this.size;
+        const colLabels = getColLabels(sz);
+        const px = this._cellPixelSize();
+        const labelPx = Math.max(20, Math.min(26, px));
+        const ownSetup = !isEnemy && this.phase === 'setup';
+        const canPlaceOwn = ownSetup && !this.myReady;
+        const fontPx = Math.max(10, Math.round(px * 0.48));
+        const rows = this.height;
+        const cols = sz;
+        const aquatoria = this.boardMode === 'aquatoria' && !this.aquatoriaFallback;
+        const rowHeight = px;
+        const gridTag = aquatoria ? `<div class="bs-physical-grid" style="grid-template-columns:${px}px repeat(${cols}, ${px}px);grid-template-rows:${px}px repeat(${rows}, ${px}px);">` : "";
+
+        let html = `<div class="bs-board-viewport ${aquatoria ? 'is-aquatoria' : this.boardMode === 'scheme' || this.aquatoriaFallback ? 'is-scheme' : ''}" data-board="${isEnemy ? 'enemy' : 'own'}" tabindex="0" aria-label="${isEnemy ? 'Вражеское поле' : 'Своё поле'}"><div class="bs-grid" style="grid-template-columns:${labelPx}px repeat(${cols}, ${px}px);grid-template-rows:${labelPx}px repeat(${rows}, ${rowHeight}px);">${gridTag}`;
+        html += '<div class="bs-label"></div>';
+        for (let c = 0; c < cols; c++) {
+          html += `<div class="bs-label" style="font-size:${Math.max(9, Math.round(px * 0.34))}px;">${colLabels[c]}</div>`;
+        }
+        for (let r = 0; r < rows; r++) {
+          html += `<div class="bs-label" style="font-size:${Math.max(9, Math.round(px * 0.34))}px;">${r + 1}</div>`;
+          for (let c = 0; c < cols; c++) {
+            const val = ownSetup && grid[r][c] ? 1 : grid[r][c];
+            const key = r * sz + c;
+            const fog = isEnemy && val === 0;
+            const start = (isEnemy ? this.shotEffects.enemy : this.shotEffects.own).get(key);
+            const age = start === undefined ? SHOT_EFFECT_MS : Math.floor(performance.now() - start);
+            const impact = age < SHOT_EFFECT_MS;
+            const revealStart = isEnemy && val === CONFIRMED_WATER ? this.fogReveals.get(key) : undefined;
+            const revealAge = revealStart === undefined ? SHOT_EFFECT_MS : Math.floor(performance.now() - revealStart);
+            const clearing = revealAge < SHOT_EFFECT_MS;
+            const outcome = fog ? 'fog' : ['', 'ship', 'miss', 'hit', 'sunk', 'clear-water'][val];
+            const description = { fog: 'туман', ship: 'свой корабль', miss: 'море', hit: 'попадание, обломки', sunk: 'потоплен, обломки' }[outcome] || 'море';
+            const cls = ['bs-cell', isEnemy && 'enemy', canPlaceOwn && 'own-setup', outcome, impact && 'is-impacting', clearing && 'clearing-water'].filter(Boolean).join(' ');
+            const wreck = val === 3 || val === 4 ? '<span class="bs-wreck" aria-hidden="true"></span>' : '';
+            const effect = impact ? '<span class="bs-shot-cloud"></span><span class="bs-shot-ball"></span><span class="bs-shot-splash"></span>' : '';
+            const disabled = isEnemy
+              ? (this.phase !== 'battle' || !this.myTurn || val !== 0 ? 'disabled' : '')
+              : (canPlaceOwn ? '' : 'disabled');
+            const fogPosition = fog || clearing ? '--fog-position:' + (-c * (px + (aquatoria ? 0 : 1.5))) + 'px ' + (-r * (rowHeight + (aquatoria ? 0 : 1.5))) + 'px;' : '';
+            const offset = (impact ? '--shot-age:-' + age + 'ms;' : '') +
+              (clearing ? '--reveal-age:-' + revealAge + 'ms;' : '') + fogPosition;
+            const label = colLabels[c] + (r + 1) + ' · ' + (impact ? 'выстрел' : description);
+            html += '<button class="' + cls + '" aria-label="' + label + '" style="width:' + px + 'px;height:' + rowHeight + 'px;font-size:' + fontPx + 'px;' + offset + '" data-r="' + r + '" data-c="' + c + '" ' + disabled + '>' + wreck + effect + '</button>';
+          }
+        }
+        if (aquatoria) {
+          html += `</div><canvas class="bs-aquatoria" aria-hidden="true" data-unit="${px}"></canvas>`;
+        } else if (this.boardMode === '3d' && !isEnemy) {
+          html += `<canvas class="bs-board-frame" aria-hidden="true" style="left:${labelPx + 4.5}px;top:${labelPx + 4.5}px;width:${cols * (px + 1.5) - 1.5}px;height:${rows * (px + 1.5) - 1.5}px"></canvas>`;
+        }
+        return html + '</div></div>';
+      }
+
+
+      _renderPlacementDock() {
+        if (this.phase !== 'setup' || this.myReady) return '';
+        const preview = (key) => {
+          const model = SHAPE_TEMPLATES[key]?.model;
+          return model ? `<img class="bs-ship-preview" src="./assets/fleet3d/previews/${model}.webp" alt="" width="48" height="34">` : '';
+        };
+        if (this.size >= 30) {
+          const selected = this.myShips[this.selectedShipId - 1]?.shapeKey;
+          const types = new Map();
+          for (const ship of this.myShips) {
+            if (!types.has(ship.shapeKey)) types.set(ship.shapeKey, { total: 0, placed: 0, label: ship.label });
+            const type = types.get(ship.shapeKey);
+            type.total++;
+            if (ship.cells.length) type.placed++;
+          }
+          const options = [...types].map(([key, type]) =>
+            '<option value="' + key + '"' + (selected === key ? ' selected' : '') + '>' +
+            type.label + ' · ' + type.placed + '/' + type.total + '</option>').join('');
+          const placed = this.myShips.filter(ship => ship.cells.length).length;
+          return '<div class="bs-dock bs-fleet-tools"><label>Фигура <select id="bs-ship-type">' + options +
+            '</select></label>' + preview(selected ?? types.keys().next().value) + '<span>Расставлено ' + placed + '/' + this.myShips.length + '</span>' +
+            '</div>';
+        }
+        const chipsHtml = this.myShips.map((s) => {
+          const placed = s.cells.length === s.len;
+          const selected = s.id === this.selectedShipId;
+          return `
+            <button type="button" class="bs-ship-chip ${selected ? 'selected' : ''} ${placed ? 'placed' : ''}" data-ship-id="${s.id}">
+              ${preview(s.shapeKey)} ${placed ? '✓' : '○'} ${s.label} (${s.len} кл.)
+            </button>
+          `;
+        }).join('');
+
+        return `
+          <div class="bs-dock">
+            <div class="bs-dock-title">
+              <span><strong>Фигуры кораблей:</strong> выберите фигуру и кликните по своему полю (клавиша <strong>R</strong> — поворот на 90°)</span>
+              <span>Поворот: <strong>${this.rotation * 90}°</strong></span>
+            </div>
+            <div class="bs-ship-list">${chipsHtml}</div>
+          </div>
+        `;
+      }
+
+      render() {
+        if (!this.root) return;
+        const sz = this.size;
+        let turnLabel = 'Расстановка флота';
+        if (this.phase === 'setup' && this.myReady) {
+          turnLabel = this.peerConnected
+            ? `Вы готовы. Ожидаем готовности ${this.peerName}...`
+            : 'Вы готовы. Ждём второго игрока по коду комнаты...';
+        } else if (this.phase === 'battle' && this.mode === 'pvp' && !this.peerConnected) {
+          turnLabel = '⏳ Бой приостановлен';
+        } else if (this.phase === 'battle') {
+          turnLabel = this.myTurn
+            ? '🎯 ВАШ ХОД — выберите клетку на поле соперника'
+            : `⏳ Ходит ${this.mode === 'bot' ? 'Адмирал-бот' : this.peerName}...`;
+        } else if (this.phase === 'gameover') {
+          turnLabel = `🏁 ${this.winnerText}`;
+        }
+
+        const allPlaced = this._allShipsPlaced();
+
+        this.root.innerHTML = `
+          <div class="bs-shell">
+            <div class="bs-topbar">
+              <div>
+                <strong>⚓ Морской Бой</strong><span class="bs-room-badge">v21.1</span>
+                <span class="bs-room-badge">Звание: <strong>${this.rank.name} (${sz}×${this.height})</strong></span>
+                <span class="bs-room-badge">Комната: <strong>${this.roomCode}</strong></span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                ${this.mode === 'pvp' ? `<span class="bs-room-badge">Канал: <strong>${this.network?.getChannelSummary() || 'Ожидание связи'}</strong></span>` : ''}
+                <label class="bs-view-mode">Вид <select id="bs-view-mode">
+                  <option value="3d" ${this.boardMode === '3d' ? 'selected' : ''}>Вид сверху</option>
+                  <option value="aquatoria" ${this.boardMode === 'aquatoria' ? 'selected' : ''}>3D-акватория</option>
+                  <option value="scheme" ${this.boardMode === 'scheme' ? 'selected' : ''}>Схема</option>
+                </select></label>
+                <button id="bs-btn-fullscreen" class="btn btn-ghost" type="button" aria-pressed="${this.isFullscreen}">${this.isFullscreen ? 'Выйти из полного экрана' : 'На весь экран'}</button>
+                ${this.mode === 'pvp' ? `
+                  <button id="bs-btn-share" class="btn btn-ghost" type="button">🔗 Ссылка</button>
+                  <button id="bs-btn-resync" class="btn btn-ghost" type="button">🔄 Синхронизировать</button>
+                ` : ''}
+                <button id="bs-btn-exit" class="btn btn-ghost" type="button">← В лобби</button>
+              </div>
+            </div>
+
+            <div class="bs-status-banner">
+              <div><strong>Игроки:</strong> ${escapeHtml(this.playerName)}${this.mode === 'bot' ? ' и Адмирал-бот' : this.peerConnected ? ` и <strong>${escapeHtml(this.peerName)}</strong>` : ' (ожидание второго игрока)'}</div>
+              <div><strong>Сеть:</strong> ${escapeHtml(this.networkStatus)}</div>
+              <div><strong>Готовность:</strong> ${escapeHtml(this.playerName)} — ${this.myReady ? '✅ готов играть' : '⏳ расставляет'}${this.peerConnected ? ` • ${escapeHtml(this.peerName)} — ${this.peerReady ? '✅ готов играть' : '⏳ ещё не готов'}` : ''}</div>
+              <div><strong>Статус:</strong> ${escapeHtml(turnLabel)}</div>
+            </div>
+            <div class="bs-controls">
+              ${
+                this.phase === 'setup'
+                  ? `
+                    <button ${this.myReady ? 'disabled' : ''} id="bs-btn-rotate" class="btn btn-secondary" type="button">🔄 Повернуть (${this.rotation * 90}°)</button>
+                    <button ${this.myReady ? 'disabled' : ''} id="bs-btn-shuffle" class="btn btn-secondary" type="button">🎲 Переставить флот</button>
+                    <button ${this.myReady ? 'disabled' : ''} id="bs-btn-clear" class="btn btn-ghost" type="button">🧹 Очистить</button>
+                    <button id="bs-btn-ready" class="btn btn-primary" type="button" ${this.myReady || !allPlaced || !this.network?.connected ? 'disabled' : ''}>
+                      ${this.myReady ? '✅ Готовность подтверждена' : (allPlaced ? '⚔️ Готов к бою' : '⚔️ Расставьте все корабли')}
+                    </button>
+                    ${
+                      !this.serverPeer
+                        ? `<button id="bs-btn-vs-bot" class="btn btn-secondary" type="button">🤖 Сыграть с ботом</button>`
+                        : ''
+                    }
+                  `
+                  : `
+                    <button id="bs-btn-rematch" class="btn btn-secondary" type="button">🔄 Новая партия</button>
+                  `
+              }
+            </div>
+            ${this._renderPlacementDock()}
+            ${this.aquatoriaFallback ? '<p class="bs-aquatoria-note" role="status">3D не удалось загрузить. Показана схема.</p>' : ''}
+            ${this.boardMode === 'aquatoria' && !this.aquatoriaFallback ? '<p class="bs-aquatoria-note">Правая кнопка — повернуть и наклонить камеру · Shift + правая — сдвиг · Колесо — масштаб</p>' : ''}
+            <div class="bs-boards ${this.phase === 'setup' ? 'is-placement' : ''}">
+              <div class="bs-board-wrap">
+                <h3>Ваша эскадра (${escapeHtml(this.playerName)}) — ${sz}×${this.height}</h3>
+                ${this._renderBoard(this.myGrid, false)}
+              </div>
+              ${this.phase === 'setup' && !this.isFullscreen ? '' : `
+              <div class="bs-board-wrap">
+                <h3>Акватория противника (${escapeHtml(this.mode === 'bot' ? 'Адмирал-бот' : this.peerName)}) — ${sz}×${this.height}</h3>
+                ${this._renderBoard(this.enemyGrid, true)}
+              </div>
+              `}
+            </div>
+            <div class="bs-log">
+              ${this.logs.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}
+            </div>
+          </div>
+        `;
+
+        window.boardView?.bind(this);
+        if (this.boardMode === '3d') window.drawFleetBoards?.(this);
+        if (this.boardMode === 'aquatoria') window.drawAquatoria?.(this);
+        else window.stopAquatoria?.(this);
+        this.root.querySelector('#bs-view-mode')?.addEventListener('change', event => {
+          this.boardMode = event.target.value;
+          this.aquatoriaFallback = false;
+          localStorage.setItem('captain_board_view', this.boardMode);
+          this.render();
+          this.root.querySelector('#bs-view-mode')?.focus();
+        });
+        this.root.querySelector('#bs-btn-fullscreen')?.addEventListener('click', () => this.toggleFullscreen());
+        this.root.querySelector('#bs-btn-share')?.addEventListener('click', async (event) => {
+          const url = this.network?.invitationUrl();
+          if (!url) {
+            this.roomStatus(this.network?.connected ? 'У сервера пока нет адреса для другого устройства. Откройте игру по адресу LAN из окна сервера.' : 'Дождитесь подключения к серверу комнаты.', false);
+            return;
+          }
+          try {
+            await navigator.clipboard.writeText(url);
+            event.target.textContent = '✓ Скопировано';
+          } catch {
+            window.prompt('Скопируйте ссылку на комнату', url);
+          }
+        });
+        this.root.querySelector('#bs-btn-resync')?.addEventListener('click', () => {
+          captainAudio.playCue('ink');
+          this.network?.manualResync();
+        });
+        this.root.querySelector('#bs-btn-exit')?.addEventListener('click', () => {
+          captainAudio.playCue('ink');
+          this.onExit();
+        });
+        this.root.querySelector('#bs-btn-rotate')?.addEventListener('click', () => {
+          captainAudio.playCue('ink');
+          this.rotation = (this.rotation + 1) % 4;
+          this.render();
+        });
+        this.root.querySelector('#bs-btn-shuffle')?.addEventListener('click', () => {
+          captainAudio.playCue('ink');
+          const fleet = generateRandomFleetForSize(this.size, this.height);
+          this.myGrid = fleet.grid;
+          this.myShips = fleet.ships;
+          this.myReady = false;
+          this._log('🎲 Флот расставлен случайным образом.');
+          this.render();
+        });
+        this.root.querySelector('#bs-btn-clear')?.addEventListener('click', () => {
+          captainAudio.playCue('ink');
+          this._clearFleet();
+          this.render();
+        });
+        this.root.querySelector('#bs-ship-type')?.addEventListener('change', event => {
+          const key = event.target.value;
+          const group = this.myShips.filter(ship => ship.shapeKey === key);
+          this.selectedShipId = (group.find(ship => !ship.cells.length) || group[0]).id;
+          this.render();
+          this.root.querySelector('#bs-ship-type')?.focus();
+        });
+        this.root.querySelectorAll('.bs-ship-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            captainAudio.playCue('ink');
+            this.selectedShipId = Number(chip.dataset.shipId);
+            this.render();
+          });
+        });
+        const own = this.root.querySelector('[data-board="own"] .bs-physical-grid') || this.root.querySelector('[data-board="own"] .bs-grid');
+        if (own && this.phase === "setup" && !this.myReady) {
+          let preview = [];
+          const clearPreview = () => {
+            for (const cell of preview) cell.classList.remove("preview-ok", "preview-bad");
+            preview = [];
+          };
+          own.addEventListener("pointerover", event => {
+            const cell = event.target.closest(".own-setup");
+            if (!cell || cell === event.relatedTarget?.closest?.(".own-setup")) return;
+            clearPreview();
+            const r = Number(cell.dataset.r);
+            const c = Number(cell.dataset.c);
+            const clickedId = this.myGrid[r][c];
+            if (clickedId) return;
+            const ship = this.myShips[this.selectedShipId - 1];
+            if (!ship) return;
+            const offsets = rotateOffsets(SHAPE_TEMPLATES[ship.shapeKey].cells, this.rotation);
+            const valid = canPlaceOffsets(this.myGrid, this.size, r, c, offsets, ship.id);
+            for (const [dr, dc] of offsets) {
+              if (!inBounds(r + dr, c + dc, this.size, this.height)) continue;
+              const target = own.children[(this.size + 1) * (r + dr + 1) + c + dc + 1];
+              target.classList.add(valid ? "preview-ok" : "preview-bad");
+              preview.push(target);
+            }
+          });
+          own.addEventListener("pointerleave", clearPreview);
+          own.addEventListener("click", event => {
+            const cell = event.target.closest(".own-setup");
+            if (!cell) return;
+            captainAudio.playCue("ink");
+            this._placeShipAt(Number(cell.dataset.r), Number(cell.dataset.c));
+          });
+        }
+        this.root.querySelector('#bs-btn-ready')?.addEventListener('click', () => {
+          if (!this._allShipsPlaced()) return;
+          captainAudio.playCue('ink');
+          this.network?.update('ready', { placements: this.myShips.map(ship => ship.cells) });
+        });
+        this.root.querySelector('#bs-btn-vs-bot')?.addEventListener('click', () => this.startPractice());
+        this.root.querySelector('#bs-btn-rematch')?.addEventListener('click', () => {
+          captainAudio.playCue('ink');
+          if (this.mode === 'pvp') {
+            this.network?.update('rematch');
+          } else {
+            this._resetBoards();
+            this.render();
+          }
+        });
+        this.root.querySelector('[data-board="enemy"]')?.addEventListener('click', event => {
+          const cell = event.target.closest('.bs-cell.enemy');
+          if (cell && !cell.disabled) this.shootAt(Number(cell.dataset.r), Number(cell.dataset.c));
+        });
+      }
+
+      async toggleFullscreen() {
+        if (this.isFullscreen) {
+          this.isFullscreen = false;
+          this.root.classList.remove("is-wide", "is-fullscreen-fallback");
+          if (document.fullscreenElement === this.root) await document.exitFullscreen().catch(()=>{});
+        } else {
+          this.isFullscreen = true;
+          this.root.classList.add("is-wide");
+          try {
+            if (!this.root.requestFullscreen) throw new Error("Fullscreen unavailable");
+            await this.root.requestFullscreen();
+          } catch {
+            this.root.classList.add("is-fullscreen-fallback");
+          }
+        }
+        this.render();
+        this.root.querySelector('#bs-btn-fullscreen')?.focus({preventScroll:true});
+      }
+
+      destroy() {
+        document.removeEventListener('fullscreenchange',this._fullscreenChange);
+        this.isFullscreen = false;
+        this.root.classList.remove("is-wide","is-fullscreen-fallback");
+        if (document.fullscreenElement === this.root) document.exitFullscreen().catch(()=>{});
+        window.stopAquatoria?.(this);
+        this.phase = 'closed';
+        document.removeEventListener('keydown', this._keyHandler);
+        if (this.root) {
+          this.root.innerHTML = '';
+        }
+      }
+    }
+
+    const PORTAL_ACCESS_CODE = '1234';
+    const STORAGE_NICK_KEY = 'captain_hub_nickname';
+
+    let selectedRankId = 'matros';
+    let currentGame = null;
+    let currentNetwork = null;
+
+    const dayNightCycle = new DayNightCycleController((phase) => {
+      currentGame?.notifyCyclePhase(phase);
+    });
+
+    function showScreen(screenId) {
+      document.querySelectorAll('.screen').forEach((el) => {
+        el.hidden = el.id !== screenId;
+      });
+    }
+
+    function renderLobbyRanks() {
+      const grid = document.getElementById('lobby-rank-grid');
+      if (!grid) return;
+      grid.innerHTML = RANKS.map((r) => {
+        const active = r.id === selectedRankId ? 'active' : '';
+        return `
+          <button class="rank-btn ${active}" data-rank="${r.id}" type="button">
+            <span>${r.name}</span>
+            <span class="rank-btn__size">${r.size}×${r.height ?? r.size}</span>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('.rank-btn').forEach((btn) => {
+        btn.onclick = () => {
+          grid.querySelectorAll('.rank-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedRankId = btn.dataset.rank;
+          captainAudio.playCue('ink');
+        };
+      });
+    }
+
+    function loadNickname() {
+      const savedNick = localStorage.getItem(STORAGE_NICK_KEY);
+      const topBar = document.getElementById('top-bar');
+      const displayNick = document.getElementById('display-nickname');
+      const setupBlock = document.getElementById('nick-setup-block');
+      const inputNick = document.getElementById('input-nickname');
+
+      if (savedNick) {
+        topBar.hidden = false;
+        displayNick.textContent = savedNick;
+        setupBlock.hidden = true;
+        inputNick.value = savedNick;
+      } else {
+        setupBlock.hidden = false;
+      }
+      return savedNick;
+    }
+
+    function saveNickname(nick) {
+      const clean = nick.trim().slice(0, 40);
+      if (!clean) return null;
+      localStorage.setItem(STORAGE_NICK_KEY, clean);
+      loadNickname();
+      captainAudio.playCue('ink');
+      return clean;
+    }
+
+    function cleanupSession() {
+      if (currentGame) {
+        currentGame.destroy();
+        currentGame = null;
+        captainAudio.setMusicRank(null);
+      }
+      if (currentNetwork) {
+        currentNetwork.disconnect();
+        currentNetwork = null;
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderLobbyRanks();
+      dayNightCycle.startFromDawn({ autoplayMusic: false });
+
+      const btnAudio = document.getElementById('btn-audio-toggle');
+      const audioLabel = document.getElementById('audio-status-label');
+      btnAudio.onclick = () => {
+        const isMuted = captainAudio.toggleMute();
+        btnAudio.firstChild.textContent = isMuted ? '🔇 ' : '🔊 ';
+        audioLabel.textContent = isMuted ? 'Тишина' : 'Звук вкл';
+      };
+
+      document.getElementById('btn-to-access').onclick = () => {
+        captainAudio.unlockAndPlayCurrent();
+        captainAudio.playCue('ink');
+        showScreen('screen-access');
+        document.getElementById('input-access-code').focus();
+      };
+
+      const verifyAccess = () => {
+        captainAudio.unlockAndPlayCurrent();
+        const code = document.getElementById('input-access-code').value.trim();
+        const errEl = document.getElementById('access-error');
+        if (code === PORTAL_ACCESS_CODE) {
+          errEl.hidden = true;
+          captainAudio.playCue('ink');
+          loadNickname();
+          showScreen('screen-games');
+        } else {
+          errEl.hidden = false;
+        }
+      };
+
+      document.getElementById('btn-verify-code').onclick = verifyAccess;
+      document.getElementById('input-access-code').onkeydown = (e) => {
+        if (e.key === 'Enter') verifyAccess();
+      };
+
+      const openBattleshipLobby = () => {
+        captainAudio.unlockAndPlayCurrent();
+        captainAudio.playCue('ink');
+        loadNickname();
+        renderLobbyRanks();
+        showScreen('screen-lobby');
+      };
+
+      document.getElementById('select-battleship').onclick = openBattleshipLobby;
+      document.getElementById('select-battleship').onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openBattleshipLobby();
+        }
+      };
+
+      const invitation = new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
+      if (ROOM_CODE_PATTERN.test(invitation || '')) {
+        document.getElementById('input-room-code').value = invitation;
+        openBattleshipLobby();
+      }
+
+      document.getElementById('btn-back-to-games').onclick = () => {
+        cleanupSession();
+        captainAudio.playCue('ink');
+        showScreen('screen-games');
+      };
+
+      document.getElementById('btn-save-nick').onclick = () => {
+        const val = document.getElementById('input-nickname').value;
+        if (saveNickname(val)) {
+          document.getElementById('lobby-error').hidden = true;
+        }
+      };
+
+      document.getElementById('btn-change-nick').onclick = () => {
+        captainAudio.playCue('ink');
+        document.getElementById('nick-setup-block').hidden = false;
+        document.getElementById('input-nickname').focus();
+      };
+
+      function enterRoom(create) {
+        captainAudio.unlockAndPlayCurrent();
+        const errEl = document.getElementById('lobby-error');
+        let nick = localStorage.getItem(STORAGE_NICK_KEY)?.slice(0, 40);
+
+        if (!nick || !document.getElementById('nick-setup-block').hidden) {
+          nick = saveNickname(document.getElementById('input-nickname').value);
+        }
+
+        if (!nick) {
+          errEl.textContent = 'Сначала впишите имя капитана в судовой журнал!';
+          errEl.hidden = false;
+          return;
+        }
+
+        if (location.protocol === 'file:') {
+          errEl.textContent = 'Запустите start-windows.cmd и откройте адрес из окна сервера.';
+          errEl.hidden = false;
+          return;
+        }
+        const roomCode = create ? '' : document.getElementById('input-room-code').value.trim().toUpperCase();
+        if (!create && !ROOM_CODE_PATTERN.test(roomCode)) {
+          errEl.textContent = 'Введите код из приглашения или нажмите «Создать комнату».';
+          errEl.hidden = false;
+          return;
+        }
+
+        errEl.hidden = true;
+        captainAudio.playCue('ink');
+        cleanupSession();
+        showScreen('screen-game');
+
+        const network = new RoomNetwork({
+          create,
+          roomCode,
+          playerName: nick,
+          rankId: selectedRankId,
+          onState: (state) => currentGame?.applyRoomState(state),
+          onStatus: (message, disconnected) => currentGame?.roomStatus(message, disconnected)
+        });
+
+        currentNetwork = network;
+
+        currentGame = new BattleshipGame({
+          roomCode: roomCode || '…',
+          playerName: nick,
+          rankId: selectedRankId,
+          network,
+          onExit: () => {
+            cleanupSession();
+            showScreen('screen-lobby');
+          }
+        });
+
+        network.connect();
+      }
+      document.getElementById('btn-create-room').onclick = () => enterRoom(true);
+      document.getElementById('btn-join-room').onclick = () => enterRoom(false);
+      document.getElementById('btn-practice').onclick = () => {
+        captainAudio.unlockAndPlayCurrent();
+        const playerName = document.getElementById('input-nickname').value.trim() || 'Капитан';
+        cleanupSession();
+        showScreen('screen-game');
+        currentGame = new BattleshipGame({
+          roomCode: 'Практика', playerName, rankId: selectedRankId,
+          onExit: () => {
+            cleanupSession();
+            showScreen('screen-lobby');
+          }
+        });
+        currentGame.startPractice();
+      };
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    });
+  </script>
+</body>
+</html>
