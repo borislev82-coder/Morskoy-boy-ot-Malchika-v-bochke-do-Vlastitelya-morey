@@ -4,6 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Captain Battleship — Стол Капитана</title>
+  <script>
+    (() => {
+      const pagesPath = '/morskoy-boy-ot-malchika-v-bochke-do-vlastitelya-morey';
+      const currentPath = location.pathname.toLowerCase().replace(/\/index\.html$/, '').replace(/\/$/, '');
+      if (location.hostname !== 'borislev82-coder.github.io' || currentPath !== pagesPath) return;
+      const destination = new URL('https://morskoy-boy-ot-malchika-v-bochke-do.onrender.com/');
+      const room = new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
+      if (room && /^[A-Z0-9]{4,10}$/.test(room)) destination.searchParams.set('room', room);
+      location.replace(destination.href);
+    })();
+  </script>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/sea-boar-32.png" />
   <link rel="apple-touch-icon" href="./assets/icons/sea-boar-192.png" />
