@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: morskoy-boy-vlastitel-morey
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: 'off'
