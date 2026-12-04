@@ -10,8 +10,10 @@
       const currentPath = location.pathname.toLowerCase().replace(/\/index\.html$/, '').replace(/\/$/, '');
       if (location.hostname !== 'borislev82-coder.github.io' || currentPath !== pagesPath) return;
       const destination = new URL('https://morskoy-boy-ot-malchika-v-bochke-do.onrender.com/');
-      const room = new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
+      const params = new URLSearchParams(location.search);
+      const room = params.get('room')?.trim().toUpperCase();
       if (room && /^[A-Z0-9]{4,10}$/.test(room)) destination.searchParams.set('room', room);
+      if (params.get('mode') === 'algebra') destination.searchParams.set('mode', 'algebra');
       location.replace(destination.href);
     })();
   </script>
@@ -20,6 +22,7 @@
   <link rel="apple-touch-icon" href="./assets/icons/sea-boar-192.png" />
   <meta name="theme-color" content="#111c22" />
   <script src="./rules.js"></script>
+  <script src="./algebra.js"></script>
   <script src="./room.js"></script>
   <script src="./profile.js"></script>
   <script src="./music-library.js"></script>
@@ -768,6 +771,50 @@ body {
 .profile-dialog::backdrop { background: #080f14c2; }
 .profile-dialog .form-row { align-items: center; margin-top: 14px; }
 .profile-dialog input { min-width: 0; }
+.algebra-dialog {
+  width: min(580px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(18px, 4vw, 30px);
+  color: #f5ecda;
+  background: linear-gradient(155deg, #20363b, #111b21 62%);
+  border: 1px solid #9b7850;
+  box-shadow: 0 22px 72px #0009;
+}
+.algebra-dialog::backdrop { background: #070f15d9; }
+.algebra-dialog h2 { margin: 0; line-height: 1.15; }
+.algebra-dialog p { line-height: 1.55; }
+.algebra-dialog :focus-visible { outline: 2px solid #f6d38d; outline-offset: 3px; }
+#algebra-intro p { margin: 14px 0; }
+#algebra-schedule-notice { margin: 12px 0 0; color: var(--text-muted); }
+.algebra-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 14px; margin: 12px 0 8px; color: #eee0be; font-size: .9rem; }
+#algebra-target { color: #f2c984; font-weight: 700; }
+.algebra-progress { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0 0 16px; }
+.algebra-progress span { height: 4px; border-radius: 3px; background: #b6afa74a; }
+.algebra-progress .is-done { background: #82a89c; }
+.algebra-progress .is-current { background: #f2c984; }
+#algebra-prompt { margin: 0 0 13px; font-size: clamp(1rem, 2.6vw, 1.17rem); font-weight: 600; }
+#algebra-options { display: grid; gap: 8px; }
+#algebra-options label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 9px 12px;
+  line-height: 1.35;
+  border: 1px solid #b89a6860;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #09131a75;
+}
+#algebra-options label:hover { border-color: #e0b875; }
+#algebra-options label:has(:checked) { border-color: #f2c984; background: #443923; }
+#algebra-options input { width: 16px; height: 16px; padding: 0; margin: 0; accent-color: #f2c984; }
+#algebra-answer { width: 100%; }
+.algebra-hint { margin: 9px 0 0; color: #d2c9b7; font-size: .87rem; }
+.algebra-dialog .algebra-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.algebra-dialog .algebra-actions button { min-height: 42px; }
+.algebra-turn-note { margin-top: 4px; color: #f2c984; font-size: .88rem; line-height: 1.35; }
 #profile-nick-status { margin: 8px 0 15px; color: var(--text-muted); font-size: .9rem; }
 .profile-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .profile-overview > div, .profile-stat-card { border: 1px solid #b38b5559; padding: 10px; border-radius: 8px; background: #080f1436; }
@@ -866,12 +913,13 @@ body {
 
     <section id="screen-access" class="screen card" hidden>
       <h2>Шифр доступа</h2>
-      <p class="subtitle">Введите код допуска к капитанскому столу (по умолчанию: 1234)</p>
+      <p id="access-description" class="subtitle">Введите код допуска к капитанскому столу (по умолчанию: 1234)</p>
       <div class="form-row">
-        <input id="input-access-code" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off" />
+        <input id="input-access-code" type="password" maxlength="64" placeholder="••••" autocomplete="off" />
         <button id="btn-verify-code" class="btn btn-primary" type="button">От пяти до тридцати</button>
       </div>
       <p id="access-error" class="error-msg" hidden>Неверный шифр доступа. Попробуйте ещё раз.</p>
+      <button id="btn-access-back" class="btn btn-ghost" type="button" hidden>← К играм</button>
     </section>
 
     <section id="screen-games" class="screen card" hidden>
@@ -884,12 +932,13 @@ body {
           <p>Сетевые комнаты и дуэли с ботом на полях от 2×1 до 100×100</p>
         </div>
       </div>
+      <p id="algebra-schedule-notice" role="status" hidden></p>
     </section>
 
     <section id="screen-lobby" class="screen card" hidden>
       <div class="screen-header">
         <button id="btn-back-to-games" class="btn btn-ghost" type="button">← К играм</button>
-        <h2>Подготовка к походу</h2>
+        <h2 id="lobby-title">Подготовка к походу</h2>
         <div class="lobby-actions">
           <button id="btn-rewards" class="btn btn-ghost" type="button" hidden>Награды</button>
           <button id="btn-profile" class="btn btn-ghost" type="button">Профиль</button>
@@ -932,6 +981,32 @@ body {
       <div id="battleship-root"></div>
     </section>
   </main>
+
+  <dialog id="algebra-intro" class="profile-dialog algebra-dialog" aria-labelledby="algebra-intro-title">
+    <h2 id="algebra-intro-title">Алгебраический морской бой</h2>
+    <p>На морской карте штурман пользуется циркулем-измерителем: берёт им расстояние между двумя точками и сверяет его со шкалой карты.</p>
+    <p>Решите одну задачу перед выстрелом. В цикле три задачи с выбором ответа и две с вводом числа. При ошибке ход сразу переходит сопернику.</p>
+    <p>Задачи по окружности, треугольникам и построениям циркулем и линейкой.</p>
+    <form method="dialog"><button class="btn btn-primary" type="submit">Закрыть</button></form>
+  </dialog>
+
+  <dialog id="algebra-question" class="profile-dialog algebra-dialog" aria-labelledby="algebra-question-title">
+    <h2 id="algebra-question-title">Задача перед выстрелом</h2>
+    <div class="algebra-meta"><span id="algebra-target"></span><span id="algebra-position"></span></div>
+    <div id="algebra-progress" class="algebra-progress" aria-hidden="true" hidden><span></span><span></span><span></span><span></span><span></span></div>
+    <p id="algebra-prompt" aria-live="polite"></p>
+    <form id="algebra-form">
+      <div id="algebra-options" role="group" aria-labelledby="algebra-prompt"></div>
+      <input id="algebra-answer" type="text" inputmode="decimal" maxlength="40" autocomplete="off" aria-label="Числовой ответ" aria-describedby="algebra-hint" placeholder="Введите число" />
+      <p id="algebra-hint" class="algebra-hint" hidden>Например, 3,5.</p>
+      <p id="algebra-feedback" class="error-msg" role="status" hidden></p>
+      <div class="algebra-actions">
+        <button id="algebra-submit" type="submit" class="btn btn-primary">Проверить и выстрелить</button>
+        <button id="algebra-cancel" type="button" class="btn btn-ghost">Отмена</button>
+      </div>
+      <p class="algebra-hint">Неверный ответ передаёт ход сопернику.</p>
+    </form>
+  </dialog>
 
   <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-title">
     <div class="section-header"><h2 id="profile-title">Профиль капитана</h2><form method="dialog"><button class="btn btn-ghost" type="submit">Закрыть</button></form></div>
@@ -1559,7 +1634,7 @@ body {
     }
 
     class BattleshipGame {
-      constructor({ roomCode, playerName, rankId, network, mode = 'pvp', onExit }) {
+      constructor({ roomCode, playerName, rankId, network, mode = 'pvp', variant = 'classic', onExit }) {
         this.roomCode = roomCode;
         this.playerName = playerName;
         this.rank = RANKS.find((r) => r.id === rankId) || RANKS.find(r => r.id === 'matros');
@@ -1567,6 +1642,7 @@ body {
         this.onExit = onExit || (() => {});
         this.root = document.getElementById('battleship-root');
         this.mode = mode;
+        this.variant = variant;
         this.appliedResults = new Set();
         this.round = null;
         const savedView = localStorage.getItem('captain_board_view');
@@ -1627,6 +1703,12 @@ body {
       }
 
       _resetBoards() {
+        this.closeQuestion();
+        this.practiceStep = 0;
+        this.practiceTask = null;
+        this.previousPracticeFamily = null;
+        this.algebraNotice = '';
+        this.wrongAnswers = [0, 0];
         this.battleView = null;
         const sz = this.size;
         const spec = getFleetSpecForSize(sz);
@@ -1738,6 +1820,7 @@ body {
 
       startPractice() {
         if (this.phase !== 'setup' || this.mode !== 'bot' || !this._allShipsPlaced()) return;
+        if (!canPlayVariant(this.variant)) return;
         this.botFleet = generateRandomFleetForSize(this.size, this.height);
         if (!this.botFleet.complete) {
           this.roomStatus('Не удалось расставить флот. Попробуйте ещё раз.', false);
@@ -1823,7 +1906,9 @@ body {
           ? (state.peer.online ? 'В комнате: ' + this.playerName + ' и ' + state.peer.name + ' (вход в ' + formatTimeNow(state.peer.joined) + ')'
             : 'Соперник временно отключился. Ждём восстановления связи…')
           : 'Ждём второго капитана по ссылке или коду.';
-        const changed = newRound || peerProfileChanged || this.renderedRank !== rank.id || this.networkStatus !== status ||
+        const ownWrong = (state.wrongAnswers?.[state.slot] ?? 0) > this.wrongAnswers[state.slot];
+        const peerWrong = (state.wrongAnswers?.[1 - state.slot] ?? 0) > this.wrongAnswers[1 - state.slot];
+        const changed = newRound || ownWrong || peerWrong || peerProfileChanged || this.renderedRank !== rank.id || this.networkStatus !== status ||
           this.phase !== state.phase || this.myTurn !== state.myTurn ||
           this.myReady !== state.ready || this.peerReady !== Boolean(state.peer?.ready) || state.shots.length;
         this.renderedRank = rank.id;
@@ -1847,6 +1932,7 @@ body {
         if (this.phase === 'battle' && previousPhase === 'setup') this._log('🔥 Оба капитана готовы! Бой начался.');
         for (const shot of state.shots) {
           const outgoing = shot.slot === state.slot;
+          if (outgoing && this.variant === 'algebra') captainAudio.playCue('shot');
           this.showShot(outgoing, shot.r, shot.c);
           if (outgoing && shot.water) this.showWaterReveal(shot.water);
           const coordinate = getColLabels(this.size)[shot.c] + (shot.r + 1);
@@ -1855,6 +1941,13 @@ body {
           captainAudio.playCue(shot.outcome === 'miss' ? 'miss' : 'hit');
           this._log(actor + ' в ' + coordinate + ' — ' + result + '.');
         }
+        if (state.shots.length) this.algebraNotice = '';
+        if (ownWrong) {
+          this.closeQuestion();
+          this.recordWrongAnswer('Неверный ответ. Ваш выстрел пропущен.');
+        }
+        if (peerWrong) this.recordWrongAnswer('Соперник ответил неверно и пропустил выстрел.');
+        if (state.wrongAnswers) this.wrongAnswers = state.wrongAnswers;
         if (this.phase === 'gameover' && previousPhase !== 'gameover') {
           const won = state.winner === state.slot;
           this.winnerText = won ? 'Победа, капитан ' + this.playerName + '!' : 'Победил ' + this.peerName + '!';
@@ -1897,7 +1990,12 @@ body {
       shootAt(r, c) {
         if (this.phase !== 'battle' || !this.myTurn) return;
         if (this.enemyGrid[r][c] !== 0) return;
+        if (!canPlayVariant(this.variant)) return;
 
+        if (this.variant === 'algebra') {
+          this.askShotQuestion(r, c);
+          return;
+        }
         captainAudio.playCue('shot');
         if (this.mode === 'bot') {
           this._shootBot(r, c);
@@ -1905,6 +2003,138 @@ body {
         }
         if (!this.peerConnected) return;
         this.network?.update('fire', { r, c });
+      }
+
+      closeQuestion() {
+        if (!this.questionRequest) return;
+        this.questionRequest = null;
+        document.getElementById('algebra-question').close();
+      }
+
+      recordWrongAnswer(message) {
+        this.algebraNotice = message;
+        this._log(message);
+      }
+
+      async askShotQuestion(r, c) {
+        if (this.questionRequest || (this.mode === 'pvp' && !this.peerConnected)) return;
+        const request = { r, c };
+        this.questionRequest = request;
+        const dialog = document.getElementById('algebra-question');
+        const prompt = document.getElementById('algebra-prompt');
+        const position = document.getElementById('algebra-position');
+        const progress = document.getElementById('algebra-progress');
+        const form = document.getElementById('algebra-form');
+        const options = document.getElementById('algebra-options');
+        const number = document.getElementById('algebra-answer');
+        const hint = document.getElementById('algebra-hint');
+        const submit = document.getElementById('algebra-submit');
+        const cancel = document.getElementById('algebra-cancel');
+        const feedback = document.getElementById('algebra-feedback');
+        const showFeedback = message => {
+          feedback.textContent = message;
+          feedback.hidden = !message;
+        };
+
+        document.getElementById('algebra-target').textContent = 'Цель ' + getColLabels(this.size)[c] + (r + 1);
+        position.textContent = '';
+        progress.hidden = true;
+        prompt.textContent = 'Подбираем задачу…';
+        showFeedback('');
+        form.onsubmit = event => event.preventDefault();
+        options.replaceChildren();
+        options.hidden = number.hidden = hint.hidden = submit.hidden = true;
+        submit.disabled = cancel.disabled = false;
+        cancel.onclick = () => this.closeQuestion();
+        dialog.oncancel = event => {
+          event.preventDefault();
+          if (!cancel.disabled) this.closeQuestion();
+        };
+        dialog.showModal();
+
+        let task;
+        if (this.mode === 'bot') {
+          this.practiceTask ??= captainAlgebra.question(this.practiceStep, this.previousPracticeFamily);
+          task = this.practiceTask;
+        } else {
+          const response = await this.network.update('question');
+          if (this.questionRequest !== request) return;
+          task = response?.task;
+        }
+        if (!task) {
+          prompt.textContent = 'Задача недоступна. Закройте окно и выберите клетку снова.';
+          return;
+        }
+
+        position.textContent = `Задача ${task.position + 1} из 5 · ${task.options ? 'Выбор ответа' : 'Числовой ответ'}`;
+        progress.hidden = false;
+        [...progress.children].forEach((segment, index) => {
+          segment.classList.toggle('is-done', index < task.position);
+          segment.classList.toggle('is-current', index === task.position);
+        });
+        prompt.textContent = task.prompt;
+        options.hidden = !task.options;
+        number.hidden = hint.hidden = Boolean(task.options);
+        number.value = '';
+        submit.hidden = false;
+        task.options?.forEach((option, index) => {
+          const label = document.createElement('label');
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'algebra-option';
+          radio.value = index;
+          label.append(radio, option);
+          options.append(label);
+        });
+        (task.options ? options.querySelector('input') : number).focus();
+
+        form.onsubmit = async event => {
+          event.preventDefault();
+          if (submit.disabled || this.questionRequest !== request) return;
+          if (!canPlayVariant(this.variant)) return;
+          if (this.phase !== 'battle' || !this.myTurn || this.enemyGrid[r][c] !== 0) {
+            showFeedback('Сейчас выстрел недоступен.');
+            return;
+          }
+          const option = options.querySelector(':checked');
+          const answer = task.options ? (option ? Number(option.value) : null) : number.value.trim();
+          if (answer === null || answer === '') {
+            showFeedback(task.options ? 'Выберите ответ.' : 'Введите ответ.');
+            return;
+          }
+
+          if (this.mode === 'pvp') {
+            submit.disabled = cancel.disabled = true;
+            showFeedback('');
+            const response = await this.network.update('fire', { r, c, challengeId: task.id, answer });
+            if (this.questionRequest !== request) return;
+            submit.disabled = cancel.disabled = false;
+            if (!response) {
+              showFeedback('Сервер не подтвердил выстрел. Можно повторить попытку.');
+              return;
+            }
+            this.closeQuestion();
+            return;
+          }
+
+          this.closeQuestion();
+          if (!captainAlgebra.check(task, answer)) {
+            this.myTurn = false;
+            this.recordWrongAnswer('Неверный ответ. Ваш выстрел пропущен.');
+            this.render();
+            const fleet = this.botFleet;
+            setTimeout(() => {
+              if (this.botFleet === fleet) this._botTurn();
+            }, 650);
+            return;
+          }
+          this.algebraNotice = '';
+          this.practiceStep++;
+          this.previousPracticeFamily = task.family;
+          this.practiceTask = null;
+          captainAudio.playCue('shot');
+          this._shootBot(r, c);
+        };
       }
 
       _shootBot(r, c) {
@@ -1951,7 +2181,8 @@ body {
 
       _botTurn() {
         const sz = this.size;
-        if (this.phase !== 'battle' || this.mode !== 'bot') return;
+        if (this.phase !== 'battle' || this.mode !== 'bot' || this.myTurn) return;
+        if (!canPlayVariant(this.variant)) return;
         const colLabels = getColLabels(sz);
         let target = null;
 
@@ -2191,7 +2422,7 @@ body {
           turnLabel = '⏳ Бой приостановлен';
         } else if (this.phase === 'battle') {
           turnLabel = this.myTurn
-            ? '🎯 ВАШ ХОД — выберите клетку на поле соперника'
+            ? (this.variant === 'algebra' ? '🎯 Ваш ход — выберите цель и решите задачу' : '🎯 ВАШ ХОД — выберите клетку на поле соперника')
             : `⏳ Ходит ${this.mode === 'bot' ? 'Адмирал-бот' : this.peerName}...`;
         } else if (this.phase === 'gameover') {
           turnLabel = `🏁 ${this.winnerText}`;
@@ -2204,7 +2435,7 @@ body {
           ${players}
           <div><strong>Связь</strong> ${escapeHtml(this.networkStatus)}</div>
           <div><strong>Готовность</strong> ${escapeHtml(this.playerName)} — ${this.myReady ? 'готов играть' : 'расставляет'}${this.peerConnected ? ` · ${escapeHtml(this.peerName)} — ${this.peerReady ? 'готов играть' : 'расставляет'}` : ''}</div>
-          <div><strong>Статус</strong> ${escapeHtml(turnLabel)}</div>`;
+          <div><strong>Статус</strong> ${escapeHtml(turnLabel)}${this.algebraNotice ? `<div class="algebra-turn-note" role="status">${escapeHtml(this.algebraNotice)}</div>` : ''}</div>`;
         const log = this.logs.map(line => `<div>${escapeHtml(line)}</div>`).join('');
         const battleKey = this.phase === 'setup' ? null : JSON.stringify([this.rank.id, this.round, this.mode, this.boardMode, this.aquatoriaFallback, this.isFullscreen]);
         if (battleKey && this.battleView?.key === battleKey) {
@@ -2218,7 +2449,7 @@ body {
           <div class="bs-shell">
             <div class="bs-topbar">
               <div>
-                <strong>⚓ Морской Бой</strong><span class="bs-room-badge">v22.8</span>
+                <strong>⚓ ${this.variant === 'algebra' ? 'Алгебраический морской бой' : 'Морской Бой'}</strong><span class="bs-room-badge">v23.2</span>
                 <span class="bs-room-badge">Звание: <strong>${this.rank.name} (${sz}×${this.height})</strong></span>
                 <span class="bs-room-badge">Комната: <strong>${this.roomCode}</strong></span>
               </div>
@@ -2426,6 +2657,7 @@ body {
       }
 
       destroy() {
+        this.closeQuestion();
         document.removeEventListener('fullscreenchange',this._fullscreenChange);
         this.isFullscreen = false;
         this.root.classList.remove("is-wide","is-fullscreen-fallback");
@@ -2443,6 +2675,8 @@ body {
     const STORAGE_NICK_KEY = 'captain_hub_nickname';
 
     let selectedRankId = 'matros';
+    let selectedVariant = 'classic';
+    let algebraKey = '';
     let currentGame = null;
     let currentNetwork = null;
     let publicRoomsPending = false;
@@ -2545,11 +2779,16 @@ body {
     async function refreshPublicRooms() {
       if (publicRoomsPending || document.getElementById('screen-lobby').hidden) return;
       publicRoomsPending = true;
+      const variant = selectedVariant;
       const list = document.getElementById('public-room-list');
       let markup;
       try {
         if (location.protocol === 'file:') throw new Error('Offline');
-        const response = await fetch('./api/rooms', { cache: 'no-store', signal: AbortSignal.timeout(6500) });
+        const response = await fetch('./api/rooms?mode=' + variant, {
+          cache: 'no-store',
+          signal: AbortSignal.timeout(6500),
+          headers: variant === 'algebra' ? { 'X-Algebra-Key': algebraKey } : undefined
+        });
         if (!response.ok) throw new Error('Room list unavailable');
         const { rooms } = await response.json();
         markup = rooms.map(({ code, rankId, host }) => {
@@ -2561,6 +2800,10 @@ body {
         markup = '<p>Список комнат временно недоступен.</p>';
       } finally {
         publicRoomsPending = false;
+      }
+      if (variant !== selectedVariant) {
+        refreshPublicRooms();
+        return;
       }
       if (markup !== publicRoomsMarkup) {
         list.innerHTML = markup;
@@ -2779,6 +3022,23 @@ body {
       }
     }
 
+    function showAlgebraClosed() {
+      cleanupSession();
+      selectedVariant = 'classic';
+      algebraKey = '';
+      document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
+      const notice = document.getElementById('algebra-schedule-notice');
+      notice.textContent = captainAlgebra.FRIDAY_MESSAGE;
+      notice.hidden = false;
+      showScreen('screen-games');
+    }
+
+    function canPlayVariant(variant) {
+      if (variant !== 'algebra' || captainAlgebra.isOpen()) return true;
+      showAlgebraClosed();
+      return false;
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       renderLobbyRanks();
       dayNightCycle.startFromDawn({ autoplayMusic: false });
@@ -2791,56 +3051,131 @@ body {
         audioLabel.textContent = isMuted ? 'Тишина' : 'Звук вкл';
       };
 
-      document.getElementById('btn-to-access').onclick = () => {
+      const accessInput = document.getElementById('input-access-code');
+      const verifyButton = document.getElementById('btn-verify-code');
+      const accessBack = document.getElementById('btn-access-back');
+      const accessError = document.getElementById('access-error');
+      const lessonsDialog = document.getElementById('algebra-intro');
+      const lessonsTitle = document.getElementById('algebra-intro-title');
+      let algebraGate = false;
+
+      const openBattleshipLobby = (variant = 'classic') => {
+        if (!canPlayVariant(variant)) return;
         captainAudio.unlockAndPlayCurrent();
         captainAudio.playCue('ink');
-        showScreen('screen-access');
-        document.getElementById('input-access-code').focus();
-      };
-
-      const verifyAccess = () => {
-        captainAudio.unlockAndPlayCurrent();
-        const code = document.getElementById('input-access-code').value.trim();
-        const errEl = document.getElementById('access-error');
-        if (code === PORTAL_ACCESS_CODE) {
-          errEl.hidden = true;
-          captainAudio.playCue('ink');
-          loadNickname();
-          showScreen('screen-games');
-        } else {
-          errEl.hidden = false;
+        if (selectedVariant !== variant) {
+          document.getElementById('public-room-list').replaceChildren();
+          publicRoomsMarkup = null;
         }
-      };
-
-      document.getElementById('btn-verify-code').onclick = verifyAccess;
-      document.getElementById('input-access-code').onkeydown = (e) => {
-        if (e.key === 'Enter') verifyAccess();
-      };
-
-      const openBattleshipLobby = () => {
-        captainAudio.unlockAndPlayCurrent();
-        captainAudio.playCue('ink');
+        selectedVariant = variant;
+        const algebraMode = variant === 'algebra';
+        document.getElementById('lobby-title').textContent = algebraMode ? 'Алгебраический морской бой' : 'Подготовка к походу';
+        document.getElementById('lobby-error').hidden = true;
         loadNickname();
         renderLobbyRanks();
         showScreen('screen-lobby');
-      };
-
-      document.getElementById('select-battleship').onclick = openBattleshipLobby;
-      document.getElementById('select-battleship').onkeydown = (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          openBattleshipLobby();
+        if (algebraMode) {
+          lessonsTitle.textContent = 'Вы вошли в режим «Алгебраический морской бой»';
+          lessonsDialog.showModal();
         }
       };
 
-      const invitation = new URLSearchParams(location.search).get('room')?.trim().toUpperCase();
+      const openAccess = forAlgebra => {
+        if (forAlgebra && !canPlayVariant('algebra')) return;
+        captainAudio.unlockAndPlayCurrent();
+        captainAudio.playCue('ink');
+        algebraGate = forAlgebra;
+        accessInput.value = '';
+        accessError.hidden = true;
+        accessBack.hidden = !forAlgebra;
+        accessBack.textContent = '← В каюту';
+        accessBack.onclick = () => showScreen('screen-start');
+        document.getElementById('access-description').textContent = forAlgebra
+          ? 'Введите шифр режима «Алгебраический морской бой».'
+          : 'Введите код допуска к капитанскому столу (по умолчанию: 1234)';
+        showScreen('screen-access');
+        accessInput.focus();
+      };
+
+      document.getElementById('btn-to-access').onclick = () => openAccess(false);
+      const verifyAccess = async () => {
+        if (verifyButton.disabled) return;
+        captainAudio.unlockAndPlayCurrent();
+        const code = accessInput.value.trim();
+        if (!algebraGate && code === PORTAL_ACCESS_CODE) {
+          accessInput.value = '';
+          accessError.hidden = true;
+          captainAudio.playCue('ink');
+          loadNickname();
+          showScreen('screen-games');
+          return;
+        }
+        if (!code || location.protocol === 'file:') {
+          accessError.textContent = 'Неверный шифр доступа. Попробуйте ещё раз.';
+          accessError.hidden = false;
+          return;
+        }
+
+        verifyButton.disabled = accessBack.disabled = true;
+        accessError.hidden = true;
+        try {
+          const response = await fetch('./api/algebra/access', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code }), signal: AbortSignal.timeout(6500)
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error);
+          if (document.getElementById('screen-access').hidden) return;
+          algebraKey = code;
+          accessInput.value = '';
+          openBattleshipLobby('algebra');
+        } catch (error) {
+          accessError.textContent = error instanceof TypeError || error instanceof DOMException || error instanceof SyntaxError
+            ? 'Не удалось проверить шифр. Попробуйте ещё раз.' : error.message;
+          accessError.hidden = false;
+        } finally {
+          verifyButton.disabled = accessBack.disabled = false;
+        }
+      };
+
+      verifyButton.onclick = verifyAccess;
+      accessInput.onkeydown = (e) => {
+        if (e.key === 'Enter') verifyAccess();
+      };
+
+      const tile = document.getElementById('select-battleship');
+      tile.onclick = () => openBattleshipLobby();
+      tile.onkeydown = event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        openBattleshipLobby();
+      };
+      const fridayNotice = document.getElementById('algebra-schedule-notice');
+      const refreshFriday = () => {
+        if (captainAlgebra.isOpen()) {
+          fridayNotice.hidden = true;
+        } else if (currentGame?.variant === 'algebra' ||
+          (selectedVariant === 'algebra' && !document.getElementById('screen-lobby').hidden) ||
+          (algebraGate && !document.getElementById('screen-access').hidden)) {
+          showAlgebraClosed();
+        }
+      };
+      refreshFriday();
+      setInterval(refreshFriday, 1000);
+      document.addEventListener('visibilitychange', refreshFriday);
+
+      const params = new URLSearchParams(location.search);
+      const invitation = params.get('room')?.trim().toUpperCase();
       if (ROOM_CODE_PATTERN.test(invitation || '')) {
         document.getElementById('input-room-code').value = invitation;
-        openBattleshipLobby();
+        if (params.get('mode') === 'algebra') openAccess(true);
+        else openBattleshipLobby();
       }
 
       document.getElementById('btn-back-to-games').onclick = () => {
         cleanupSession();
+        algebraKey = '';
+        selectedVariant = 'classic';
         captainAudio.playCue('ink');
         showScreen('screen-games');
       };
@@ -2888,6 +3223,7 @@ body {
       setInterval(() => { if (!document.hidden) refreshPublicRooms(); }, 5000);
 
       function enterRoom(create) {
+        if (!canPlayVariant(selectedVariant)) return;
         captainAudio.unlockAndPlayCurrent();
         const errEl = document.getElementById('lobby-error');
         let nick = localStorage.getItem(STORAGE_NICK_KEY)?.slice(0, 40);
@@ -2921,6 +3257,8 @@ body {
 
         const network = new RoomNetwork({
           create,
+          variant: selectedVariant,
+          accessCode: selectedVariant === 'algebra' ? algebraKey : undefined,
           roomCode,
           playerName: nick,
           rankId: selectedRankId,
@@ -2928,7 +3266,10 @@ body {
           profileId: profileIdentity(),
           playerProfile: captainProfile.displayProfile(getProfile()),
           onState: (state) => currentGame?.applyRoomState(state),
-          onStatus: (message, disconnected) => currentGame?.roomStatus(message, disconnected)
+          onStatus: (message, disconnected) => {
+            if (message === captainAlgebra.FRIDAY_MESSAGE) showAlgebraClosed();
+            else currentGame?.roomStatus(message, disconnected);
+          }
         });
 
         currentNetwork = network;
@@ -2937,6 +3278,7 @@ body {
           roomCode: roomCode || '…',
           playerName: nick,
           rankId: selectedRankId,
+          variant: selectedVariant,
           network,
           onExit: () => {
             cleanupSession();
@@ -2955,12 +3297,13 @@ body {
         enterRoom(false);
       };
       document.getElementById('btn-practice').onclick = () => {
+        if (!canPlayVariant(selectedVariant)) return;
         captainAudio.unlockAndPlayCurrent();
         const playerName = document.getElementById('input-nickname').value.trim() || 'Капитан';
         cleanupSession();
         showScreen('screen-game');
         currentGame = new BattleshipGame({
-          roomCode: 'Практика', playerName, rankId: selectedRankId, mode: 'bot',
+          roomCode: 'Практика', playerName, rankId: selectedRankId, mode: 'bot', variant: selectedVariant,
           onExit: () => {
             cleanupSession();
             showScreen('screen-lobby');

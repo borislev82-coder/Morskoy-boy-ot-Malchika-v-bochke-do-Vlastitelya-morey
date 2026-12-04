@@ -1,8 +1,8 @@
 'use strict';
 
 class RoomNetwork {
-  constructor({ roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, onState, onStatus }) {
-    Object.assign(this, { roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, onState, onStatus });
+  constructor({ roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, variant, accessCode, onState, onStatus }) {
+    Object.assign(this, { roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, variant, accessCode, onState, onStatus });
     this.shots = 0;
     this.connected = false;
   }
@@ -35,7 +35,8 @@ class RoomNetwork {
     this.busy = true;
     try {
       const { token, state, inviteBase } = await this.request(this.create ? 'create' : 'join', {
-        name: this.playerName, rankId: this.rankId, publicRoom: this.publicRoom, profileId: this.profileId
+        name: this.playerName, rankId: this.rankId, publicRoom: this.publicRoom, profileId: this.profileId,
+        variant: this.variant, accessCode: this.accessCode
       });
       this.roomCode = state.code;
       this.inviteBase = inviteBase;
@@ -60,6 +61,7 @@ class RoomNetwork {
     if (local && !this.inviteBase) return null;
     const url = new URL(this.inviteBase || ".", page);
     url.searchParams.set("room", this.roomCode);
+    if (this.variant === 'algebra') url.searchParams.set('mode', 'algebra');
     return url.href;
   }
 
@@ -93,8 +95,10 @@ class RoomNetwork {
     try {
       const request = this.request(action, data);
       if (action === 'state') this.poll = request.catch(() => {});
-      const { state } = await request;
-      if (!this.closed) this.accept(state);
+      const result = await request;
+      if (this.closed) return;
+      this.accept(result.state);
+      return result;
     } catch (error) {
       if (this.closed) return;
       if (error.status === 401) {

@@ -3,7 +3,8 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { randomBytes } = require('node:crypto');
+const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
+const algebra = require('./algebra');
 const { execFile } = require('node:child_process');
 const { version } = require('./package.json');
 const { tracks } = require('./music-library');
@@ -17,6 +18,12 @@ const onlineMs = 12_000;
 const retainMs = 120_000;
 const roomLimit = 500;
 const maxRequestBytes = 32 * 1024;
+const accessDigest = key => createHash('sha256').update(key).digest();
+const algebraKeyDigest = process.env.ALGEBRA_ACCESS_CODE
+  ? accessDigest(process.env.ALGEBRA_ACCESS_CODE)
+  : Buffer.from('14adf68c7b24f63c1dc56f9281f4c605854255f3128a32b9a10852d26f67428a', 'hex');
+const validAlgebraKey = key => typeof key === 'string' && key.length <= 64 &&
+  timingSafeEqual(accessDigest(key), algebraKeyDigest);
 const publicUrl = process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL) : null;
 if (publicUrl && (!["http:", "https:"].includes(publicUrl.protocol) ||
   publicUrl.username || publicUrl.password || publicUrl.search || publicUrl.hash)) {
@@ -46,6 +53,7 @@ const files = new Map([
   ['/rules.js', ['rules.js', 'text/javascript; charset=utf-8']],
   ['/music-library.js', ['music-library.js', 'text/javascript; charset=utf-8']],
   ['/room.js', ['room.js', 'text/javascript; charset=utf-8']],
+  ['/algebra.js', ['algebra.js', 'text/javascript; charset=utf-8']],
   ['/profile.js', ['profile.js', 'text/javascript; charset=utf-8']],
   ['/assets/cabin.webp', ['assets/cabin.webp', 'image/webp']],
   ['/fleet-materials.js', ['fleet-materials.js', 'text/javascript; charset=utf-8']],
@@ -122,8 +130,13 @@ function reset(room) {
   room.turn = room.host;
   room.winner = null;
   room.shots = [];
+  if (room.variant === 'algebra') room.wrongAnswers = [0, 0];
   for (const player of room.players) {
-    if (player) player.fleet = null;
+    if (!player) continue;
+    player.fleet = null;
+    player.challenge = null;
+    player.challengeStep = 0;
+    player.previousFamily = null;
   }
 }
 
@@ -242,6 +255,7 @@ function snapshot(room, slot, now, cursor) {
     enemy: includeBoards ? peer.fleet.revealed : null,
     peer: peer && { id: peer.profileId, name: peer.name, profile: peer.profile, joined: peer.joined, ready: Boolean(peer.fleet), online: online(peer, now) },
     shotCount: room.shots.length,
+    ...(room.variant === 'algebra' ? { wrongAnswers: room.wrongAnswers } : {}),
     shots: room.shots.slice(offset)
   };
 }
@@ -261,6 +275,13 @@ function roomRequest(input) {
   room = rooms.get(code);
 
   if (action === 'create' || action === 'join') {
+    const variant = input.variant === 'algebra' ? 'algebra' : 'classic';
+    if (variant === 'algebra' && !algebra.isOpen(now)) {
+      throw new RequestError(403, algebra.FRIDAY_MESSAGE);
+    }
+    if (variant === 'algebra' && !validAlgebraKey(input.accessCode)) {
+      throw new RequestError(403, 'Введите шифр алгебраического режима.');
+    }
     const name = typeof input.name === 'string' ? input.name.trim() : '';
     if (!name || name.length > 40 || /[\x00-\x1f\x7f]/.test(name)) {
       throw new RequestError(400, 'Введите имя капитана длиной до 40 символов.');
@@ -270,17 +291,18 @@ function roomRequest(input) {
       if (rooms.size >= roomLimit) throw new RequestError(503, 'Сервер заполнен. Попробуйте позже.');
       const rank = RANKS.find(item => item.id === input.rankId);
       if (!rank) throw new RequestError(400, 'Выберите звание.');
-      room = { code, rank, players: [null, null], host: 0, public: input.publicRoom === true };
+      room = { code, rank, variant, players: [null, null], host: 0, public: input.publicRoom === true };
       reset(room);
       rooms.set(code, room);
     }
+    if (room.variant !== variant) throw new RequestError(409, 'Эта комната открыта в другом режиме. Откройте приглашение или выберите нужный режим в меню.');
     const slot = room.players.indexOf(null);
     if (slot === -1) throw new RequestError(409, 'В комнате уже два капитана. Проверьте код или создайте другую комнату.');
     const sessionToken = randomBytes(24).toString('hex');
     const profileId = typeof input.profileId === 'string' &&
       /^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.test(input.profileId) ? input.profileId : null;
     room.players[slot] = { name, profileId, profile: normalizeDisplayProfile(input.playerProfile),
-      token: sessionToken, joined: now, seen: now, fleet: null, results: [] };
+      token: sessionToken, joined: now, seen: now, fleet: null, results: [], challengeStep: 0 };
     if (room.host < 0) room.host = slot;
     return { token: sessionToken, state: snapshot(room, slot, now) };
   }
@@ -290,7 +312,6 @@ function roomRequest(input) {
   if (slot < 0) throw new RequestError(401, 'Сессия комнаты завершилась. Войдите из лобби снова.');
   const self = room.players[slot];
   const peer = room.players[1 - slot];
-  self.seen = now;
 
   if (action === 'leave') {
     room.players[slot] = null;
@@ -298,6 +319,11 @@ function roomRequest(input) {
     else rooms.delete(code);
     return {};
   }
+
+  if (room.variant === 'algebra' && !algebra.isOpen(now)) {
+    throw new RequestError(403, algebra.FRIDAY_MESSAGE);
+  }
+  self.seen = now;
 
   if (action !== 'state' && round !== room.round) {
     throw new RequestError(409, 'Партия уже изменилась. Состояние комнаты обновляется.');
@@ -315,12 +341,47 @@ function roomRequest(input) {
         room.turn = room.host;
       }
       break;
-    case 'fire':
+    case 'question':
+    case 'fire': {
       if (room.phase !== 'battle' || room.turn !== slot || !online(peer, now)) {
         throw new RequestError(409, 'Сейчас выстрел недоступен.');
       }
+      if (action === 'question') {
+        if (room.variant !== 'algebra') throw new RequestError(400, 'В этой комнате играют по обычным правилам.');
+        self.challenge ??= {
+          id: randomBytes(12).toString('hex'),
+          task: algebra.question(self.challengeStep, self.previousFamily)
+        };
+        return {
+          state: snapshot(room, slot, now, input.cursor),
+          task: { id: self.challenge.id, ...algebra.publicTask(self.challenge.task) }
+        };
+      }
+      if (room.variant === 'algebra') {
+        const challenge = self.challenge;
+        if (!challenge || challenge.id !== input.challengeId) {
+          throw new RequestError(409, 'Откройте задачу перед выстрелом.');
+        }
+        if (!algebra.check(challenge.task, input.answer)) {
+          const answer = input.answer;
+          const hasAnswer = challenge.task.options
+            ? Number.isInteger(answer) && answer >= 0 && answer < challenge.task.options.length
+            : typeof answer === 'string' && answer.trim().length > 0 && answer.length <= 40;
+          if (!hasAnswer) throw new RequestError(422, 'Укажите ответ на задачу.');
+          challenge.id = randomBytes(12).toString('hex');
+          room.wrongAnswers[slot]++;
+          room.turn = 1 - slot;
+          return { state: snapshot(room, slot, now, input.cursor), correct: false };
+        }
+      }
       fire(room, slot, input.r, input.c);
+      if (room.variant === 'algebra') {
+        self.challengeStep++;
+        self.previousFamily = self.challenge.task.family;
+        self.challenge = null;
+      }
       break;
+    }
     case 'rematch':
       if (room.phase === 'setup') throw new RequestError(409, 'Расстановка уже началась.');
       reset(room);
@@ -416,11 +477,28 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
       json(res, 200, { settings });
       return;
     }
+    if (pathname === '/api/algebra/access' && req.method === 'POST') {
+      if (req.headers['sec-fetch-site'] === 'cross-site' ||
+          req.headers['content-type']?.split(';')[0] !== 'application/json') {
+        throw new RequestError(415, 'Требуется запрос JSON с сайта игры.');
+      }
+      const { code } = await readJson(req);
+      if (!validAlgebraKey(code)) throw new RequestError(403, 'Неверный шифр доступа. Попробуйте ещё раз.');
+      if (!algebra.isOpen()) throw new RequestError(403, algebra.FRIDAY_MESSAGE);
+      json(res, 200, { ok: true });
+      return;
+    }
     if (pathname === '/api/rooms' && req.method === 'GET') {
+      const variant = new URLSearchParams(queryIndex < 0 ? '' : req.url.slice(queryIndex + 1)).get('mode') === 'algebra'
+        ? 'algebra' : 'classic';
       const now = Date.now();
+      if (variant === 'algebra' && (!algebra.isOpen(now) || !validAlgebraKey(req.headers['x-algebra-key']))) {
+        json(res, 200, { rooms: [] });
+        return;
+      }
       const available = [];
       for (const [code, room] of rooms) {
-        if (!room.public) continue;
+        if (!room.public || room.variant !== variant) continue;
         prune(code, room, now);
         const host = room.players[room.host];
         if (room.phase === 'setup' && online(host, now) && room.players.filter(Boolean).length === 1) {
