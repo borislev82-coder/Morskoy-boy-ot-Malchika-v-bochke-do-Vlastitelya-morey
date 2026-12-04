@@ -4,9 +4,12 @@
   const node = typeof module === 'object' && module.exports;
   const bank = node ? require('./algebra-bank') : window.captainAlgebraBank;
   const RANK_ID = 'botsman';
-  const FRIDAY_MESSAGE = 'Алгебраический морской бой открыт только по пятницам по времени Бишкека.';
+  const ENABLED = false;
+  const UNAVAILABLE_MESSAGE = ENABLED
+    ? 'Алгебраический морской бой открыт только по пятницам по времени Бишкека.'
+    : 'Алгебраический морской бой временно отключён.';
   const bishkekWeekday = new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Asia/Bishkek' });
-  const isOpen = (now = Date.now()) => bishkekWeekday.format(now) === 'Fri';
+  const isOpen = (now = Date.now()) => ENABLED && bishkekWeekday.format(now) === 'Fri';
 
   function shuffled(items) {
     const result = [...items];
@@ -46,7 +49,7 @@
     return { prompt, options, position, topic, diagram };
   }
 
-  const algebra = { RANK_ID, FRIDAY_MESSAGE, isOpen, createDeck, question, check, publicTask };
+  const algebra = { RANK_ID, UNAVAILABLE_MESSAGE, isOpen, createDeck, question, check, publicTask };
   if (node) module.exports = algebra;
   else window.captainAlgebra = algebra;
 })();

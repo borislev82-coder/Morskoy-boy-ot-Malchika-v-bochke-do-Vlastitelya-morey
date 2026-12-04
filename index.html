@@ -2480,7 +2480,7 @@ body {
           <div class="bs-shell">
             <div class="bs-topbar">
               <div>
-                <strong>⚓ ${this.variant === 'algebra' ? 'Алгебраический морской бой' : 'Морской Бой'}</strong><span class="bs-room-badge">v23.3</span>
+                <strong>⚓ ${this.variant === 'algebra' ? 'Алгебраический морской бой' : 'Морской Бой'}</strong><span class="bs-room-badge">v23.3.1</span>
                 <span class="bs-room-badge">Звание: <strong>${this.rank.name} (${sz}×${this.height})</strong></span>
                 <span class="bs-room-badge">Комната: <strong>${this.roomCode}</strong></span>
               </div>
@@ -3063,7 +3063,7 @@ body {
       algebraKey = '';
       document.querySelectorAll('dialog[open]').forEach(dialog => dialog.close());
       const notice = document.getElementById('algebra-schedule-notice');
-      notice.textContent = captainAlgebra.FRIDAY_MESSAGE;
+      notice.textContent = captainAlgebra.UNAVAILABLE_MESSAGE;
       notice.hidden = false;
       showScreen('screen-games');
     }
@@ -3186,7 +3186,7 @@ body {
         openBattleshipLobby();
       };
       const fridayNotice = document.getElementById('algebra-schedule-notice');
-      const refreshFriday = () => {
+      const refreshAlgebraAvailability = () => {
         if (captainAlgebra.isOpen()) {
           fridayNotice.hidden = true;
         } else if (currentGame?.variant === 'algebra' ||
@@ -3195,9 +3195,9 @@ body {
           showAlgebraClosed();
         }
       };
-      refreshFriday();
-      setInterval(refreshFriday, 1000);
-      document.addEventListener('visibilitychange', refreshFriday);
+      refreshAlgebraAvailability();
+      setInterval(refreshAlgebraAvailability, 1000);
+      document.addEventListener('visibilitychange', refreshAlgebraAvailability);
 
       const params = new URLSearchParams(location.search);
       const invitation = params.get('room')?.trim().toUpperCase();
@@ -3302,7 +3302,7 @@ body {
           playerProfile: captainProfile.displayProfile(getProfile()),
           onState: (state) => currentGame?.applyRoomState(state),
           onStatus: (message, disconnected) => {
-            if (message === captainAlgebra.FRIDAY_MESSAGE) showAlgebraClosed();
+            if (message === captainAlgebra.UNAVAILABLE_MESSAGE) showAlgebraClosed();
             else currentGame?.roomStatus(message, disconnected);
           }
         });

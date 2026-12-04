@@ -279,7 +279,7 @@ function roomRequest(input) {
   if (action === 'create' || action === 'join') {
     const variant = input.variant === 'algebra' ? 'algebra' : 'classic';
     if (variant === 'algebra' && !algebra.isOpen(now)) {
-      throw new RequestError(403, algebra.FRIDAY_MESSAGE);
+      throw new RequestError(403, algebra.UNAVAILABLE_MESSAGE);
     }
     if (variant === 'algebra' && !validAlgebraKey(input.accessCode)) {
       throw new RequestError(403, 'Введите шифр алгебраического режима.');
@@ -324,7 +324,7 @@ function roomRequest(input) {
   }
 
   if (room.variant === 'algebra' && !algebra.isOpen(now)) {
-    throw new RequestError(403, algebra.FRIDAY_MESSAGE);
+    throw new RequestError(403, algebra.UNAVAILABLE_MESSAGE);
   }
   self.seen = now;
 
@@ -487,7 +487,7 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
       }
       const { code } = await readJson(req);
       if (!validAlgebraKey(code)) throw new RequestError(403, 'Неверный шифр доступа. Попробуйте ещё раз.');
-      if (!algebra.isOpen()) throw new RequestError(403, algebra.FRIDAY_MESSAGE);
+      if (!algebra.isOpen()) throw new RequestError(403, algebra.UNAVAILABLE_MESSAGE);
       json(res, 200, { ok: true });
       return;
     }

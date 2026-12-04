@@ -6,10 +6,10 @@ const bank = require('../algebra-bank');
 const { RANK_ID, isOpen, createDeck, question, check, publicTask } = require('../algebra');
 const { RANKS } = require('../rules');
 
-test('the mode starts and ends at midnight in Bishkek', () => {
+test('the disabled mode stays closed throughout Friday in Bishkek', () => {
   assert.equal(isOpen(Date.parse('2026-12-03T17:59:59.999Z')), false);
-  assert.equal(isOpen(Date.parse('2026-12-03T18:00:00.000Z')), true);
-  assert.equal(isOpen(Date.parse('2026-12-04T17:59:59.999Z')), true);
+  assert.equal(isOpen(Date.parse('2026-12-03T18:00:00.000Z')), false);
+  assert.equal(isOpen(Date.parse('2026-12-04T17:59:59.999Z')), false);
   assert.equal(isOpen(Date.parse('2026-12-04T18:00:00.000Z')), false);
 });
 
