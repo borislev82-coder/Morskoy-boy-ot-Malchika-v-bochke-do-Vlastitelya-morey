@@ -284,7 +284,7 @@
         if(!current()) return;
         loop.frame=setTimeout(frame,interval);
         if(document.querySelector('dialog[open]')) return;
-        const key=reducedMotion && JSON.stringify(surfaces.map(({camera,node})=>[camera,node.clientWidth,node.clientHeight]));
+        const key=reducedMotion && JSON.stringify([game.battleView?.revision, surfaces.map(({camera,node})=>[camera,node.clientWidth,node.clientHeight])]);
         if(key && key===stateKey && !loadingModels) return;
         stateKey=key;
         loadingModels=false;

@@ -7,6 +7,7 @@ const { randomBytes } = require('node:crypto');
 const { execFile } = require('node:child_process');
 const { version } = require('./package.json');
 const { tracks } = require('./music-library');
+const { avatarAtlases, normalizeDisplayProfile, defaultRewards, validRewardConfig, rewardFor } = require('./profile');
 const { networkInterfaces } = require('node:os');
 const { RANKS, SHAPE_TEMPLATES, getFleetSpecForSize, rotateOffsets, revealSunkShip } = require('./rules');
 
@@ -25,6 +26,16 @@ const basePath = (process.env.BASE_PATH ?? publicUrl?.pathname ?? "").replace(/\
 if (basePath && !/^(?:\/[A-Za-z0-9_-]+)+$/.test(basePath)) throw new Error("Invalid BASE_PATH.");
 if (publicUrl && !publicUrl.pathname.endsWith("/")) publicUrl.pathname += "/";
 const loopback = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const rewardsFile = path.join(__dirname, 'reward-settings.json');
+const editRewards = process.argv.includes('--desktop-launch') || process.env.CAPTAIN_EDIT_REWARDS === '1';
+let rewardSettings = defaultRewards;
+try {
+  const saved = JSON.parse(fs.readFileSync(rewardsFile, 'utf8').replace(/^\uFEFF/, ''));
+  if (!validRewardConfig(saved)) throw new Error('Неверная таблица наград');
+  rewardSettings = saved;
+} catch (error) {
+  if (error.code !== 'ENOENT') console.warn('Используются стандартные награды:', error.message);
+}
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const codePattern = /^[A-Z0-9]{4,10}$/;
 const tokenPattern = /^[a-f0-9]{48}$/;
@@ -35,6 +46,8 @@ const files = new Map([
   ['/rules.js', ['rules.js', 'text/javascript; charset=utf-8']],
   ['/music-library.js', ['music-library.js', 'text/javascript; charset=utf-8']],
   ['/room.js', ['room.js', 'text/javascript; charset=utf-8']],
+  ['/profile.js', ['profile.js', 'text/javascript; charset=utf-8']],
+  ['/assets/cabin.webp', ['assets/cabin.webp', 'image/webp']],
   ['/fleet-materials.js', ['fleet-materials.js', 'text/javascript; charset=utf-8']],
   ['/scene3d.js', ['scene3d.js', 'text/javascript; charset=utf-8']],
   ['/board-view.js', ['board-view.js', 'text/javascript; charset=utf-8']],
@@ -54,6 +67,8 @@ const files = new Map([
   ['/assets/tracks/day.mp3', ['assets/tracks/day.mp3', 'audio/mpeg']],
   ['/assets/tracks/night.mp3', ['assets/tracks/night.mp3', 'audio/mpeg']]
 ]);
+
+for (const atlas of Object.values(avatarAtlases)) files.set('/' + atlas, [atlas, 'image/webp']);
 
 for (const { model } of Object.values(SHAPE_TEMPLATES)) {
   if (!model) continue;
@@ -192,6 +207,14 @@ function fire(room, slot, r, c) {
       if (--opponent.fleet.afloat === 0) {
         room.phase = 'gameover';
         room.winner = slot;
+        const id = randomBytes(12).toString('hex');
+        for (const [index, player] of room.players.entries()) {
+          const rival = room.players[1 - index];
+          const won = index === slot;
+          const reward = rewardFor(room.rewardSettings, 'pvp', room.rank.id, won);
+          player.results.push({ id, rank: room.rank.id, won, reward, opponent: { id: rival.profileId, name: rival.name } });
+          if (player.results.length > 8) player.results.shift();
+        }
       }
     }
   }
@@ -213,10 +236,11 @@ function snapshot(room, slot, now, cursor) {
     phase: room.phase,
     myTurn: room.phase === 'battle' && room.turn === slot && online(peer, now),
     winner: room.winner,
+    results: self.results,
     ready: Boolean(self.fleet),
     own: includeBoards ? self.fleet.own : null,
     enemy: includeBoards ? peer.fleet.revealed : null,
-    peer: peer && { name: peer.name, joined: peer.joined, ready: Boolean(peer.fleet), online: online(peer, now) },
+    peer: peer && { id: peer.profileId, name: peer.name, profile: peer.profile, joined: peer.joined, ready: Boolean(peer.fleet), online: online(peer, now) },
     shotCount: room.shots.length,
     shots: room.shots.slice(offset)
   };
@@ -246,14 +270,17 @@ function roomRequest(input) {
       if (rooms.size >= roomLimit) throw new RequestError(503, 'Сервер заполнен. Попробуйте позже.');
       const rank = RANKS.find(item => item.id === input.rankId);
       if (!rank) throw new RequestError(400, 'Выберите звание.');
-      room = { code, rank, players: [null, null], host: 0 };
+      room = { code, rank, players: [null, null], host: 0, public: input.publicRoom === true };
       reset(room);
       rooms.set(code, room);
     }
     const slot = room.players.indexOf(null);
     if (slot === -1) throw new RequestError(409, 'В комнате уже два капитана. Проверьте код или создайте другую комнату.');
     const sessionToken = randomBytes(24).toString('hex');
-    room.players[slot] = { name, token: sessionToken, joined: now, seen: now, fleet: null };
+    const profileId = typeof input.profileId === 'string' &&
+      /^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.test(input.profileId) ? input.profileId : null;
+    room.players[slot] = { name, profileId, profile: normalizeDisplayProfile(input.playerProfile),
+      token: sessionToken, joined: now, seen: now, fleet: null, results: [] };
     if (room.host < 0) room.host = slot;
     return { token: sessionToken, state: snapshot(room, slot, now) };
   }
@@ -277,11 +304,13 @@ function roomRequest(input) {
   }
   switch (action) {
     case 'state':
+      if (input.playerProfile !== undefined) self.profile = normalizeDisplayProfile(input.playerProfile);
       break;
     case 'ready':
       if (room.phase !== 'setup' || self.fleet) throw new RequestError(409, 'Флот уже принят.');
       self.fleet = validateFleet(room.rank.size, room.rank.height ?? room.rank.size, input.placements);
       if (peer?.fleet) {
+        room.rewardSettings = rewardSettings;
         room.phase = 'battle';
         room.turn = room.host;
       }
@@ -345,6 +374,17 @@ function invitationBase(req) {
   return loopback.has(hostname) ? lanUrls(server.address().port)[0] ?? null : null;
 }
 
+function rewardEditorOrigin(req) {
+  const address = req.socket.remoteAddress?.replace(/^::ffff:/, '');
+  if (!editRewards || publicUrl || (address !== '::1' && address !== '127.0.0.1')) return null;
+  try {
+    const requestUrl = new URL('http://' + req.headers.host);
+    return loopback.has(requestUrl.hostname) ? requestUrl.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_000, connectionsCheckingInterval: 1000 }, async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Captain-Version',version);
@@ -359,6 +399,37 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
   }
   const pathname = rawPath.startsWith(basePath + "/") ? rawPath.slice(basePath.length) : rawPath;
   try {
+    if (pathname === '/api/rewards' && req.method === 'GET') {
+      json(res, 200, { settings: rewardSettings, editable: Boolean(rewardEditorOrigin(req)) });
+      return;
+    }
+    if (pathname === '/api/rewards' && req.method === 'POST') {
+      const origin = rewardEditorOrigin(req);
+      if (!origin || origin !== req.headers.origin) throw new RequestError(403, 'Настройки доступны на компьютере с запущенной игрой.');
+      if (req.headers['content-type']?.split(';')[0] !== 'application/json') throw new RequestError(415, 'Требуется запрос JSON.');
+      const settings = await readJson(req);
+      if (!validRewardConfig(settings)) throw new RequestError(422, 'Проверьте значения во всех строках таблицы.');
+      const temporary = rewardsFile + '.tmp';
+      fs.writeFileSync(temporary, JSON.stringify(settings, null, 2) + '\n');
+      fs.renameSync(temporary, rewardsFile);
+      rewardSettings = settings;
+      json(res, 200, { settings });
+      return;
+    }
+    if (pathname === '/api/rooms' && req.method === 'GET') {
+      const now = Date.now();
+      const available = [];
+      for (const [code, room] of rooms) {
+        if (!room.public) continue;
+        prune(code, room, now);
+        const host = room.players[room.host];
+        if (room.phase === 'setup' && online(host, now) && room.players.filter(Boolean).length === 1) {
+          available.push({ code, rankId: room.rank.id, host: host.name });
+        }
+      }
+      json(res, 200, { rooms: available });
+      return;
+    }
     if (pathname === '/api/room' && req.method === 'POST') {
       if (req.headers['sec-fetch-site'] === 'cross-site' ||
           req.headers['content-type']?.split(';')[0] !== 'application/json') {

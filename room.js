@@ -1,8 +1,8 @@
 'use strict';
 
 class RoomNetwork {
-  constructor({ roomCode, playerName, rankId, create, onState, onStatus }) {
-    Object.assign(this, { roomCode, playerName, rankId, create, onState, onStatus });
+  constructor({ roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, onState, onStatus }) {
+    Object.assign(this, { roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, onState, onStatus });
     this.shots = 0;
     this.connected = false;
   }
@@ -13,7 +13,8 @@ class RoomNetwork {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         code: this.roomCode, token: this.token, round: this.round,
-        cursor: { round: this.round, phase: this.phase, shots: this.shots }, action, ...data
+        cursor: { round: this.round, phase: this.phase, shots: this.shots },
+        playerProfile: this.playerProfile, action, ...data
       }),
       signal: AbortSignal.timeout(8000),
       keepalive
@@ -33,7 +34,9 @@ class RoomNetwork {
     if (this.busy || this.closed) return;
     this.busy = true;
     try {
-      const { token, state, inviteBase } = await this.request(this.create ? 'create' : 'join', { name: this.playerName, rankId: this.rankId });
+      const { token, state, inviteBase } = await this.request(this.create ? 'create' : 'join', {
+        name: this.playerName, rankId: this.rankId, publicRoom: this.publicRoom, profileId: this.profileId
+      });
       this.roomCode = state.code;
       this.inviteBase = inviteBase;
       this.token = token;

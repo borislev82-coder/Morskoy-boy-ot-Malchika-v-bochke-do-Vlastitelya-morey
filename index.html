@@ -18,9 +18,10 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/sea-boar-32.png" />
   <link rel="apple-touch-icon" href="./assets/icons/sea-boar-192.png" />
-  <meta name="theme-color" content="#2a1912" />
+  <meta name="theme-color" content="#111c22" />
   <script src="./rules.js"></script>
   <script src="./room.js"></script>
+  <script src="./profile.js"></script>
   <script src="./music-library.js"></script>
   <script src="./aquatoria-effects.js" defer></script>
   <script src="./fleet-view.js" defer></script>
@@ -695,6 +696,148 @@ input:focus {
 @media (max-width: 720px) and (orientation: portrait) {
   #battleship-root.is-wide .bs-boards { grid-template-columns: minmax(0,1fr); grid-template-rows: repeat(2,minmax(0,1fr)); }
 }
+body[class*="phase-"] {
+  --bg-main: #10191e;
+  --bg-card: #17242b;
+  --bg-panel: #203038;
+  --border-color: #715b40;
+  --text-main: #f8edda;
+  --text-muted: #d4c3a8;
+  --accent: #dbb37b;
+  --accent-hover: #f1ce9a;
+}
+body.phase-night {
+  --bg-main: #0b141b;
+  --bg-card: #14222b;
+}
+body {
+  background: linear-gradient(160deg, #080f1680, #10171b52 60%, #111718ad), url('./assets/cabin.webp') center / cover no-repeat fixed, #10191e;
+}
+.top-bar { background: #0d181bea; }
+.card, .bs-shell, .profile-dialog {
+  border-color: #846b4b;
+  background: linear-gradient(130deg, #b4987020, transparent 45%), var(--bg-card);
+  box-shadow: inset 0 0 0 4px #080f1340, inset 0 0 0 5px #b38b5529, 0 22px 60px #0009;
+}
+.card { max-width: 720px; }
+#screen-start { max-width: 540px; text-align: center; padding: clamp(28px, 6vw, 54px); }
+#screen-start h1, .card h2, .profile-dialog h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  letter-spacing: .018em;
+}
+#screen-start h1 { font-size: clamp(2rem, 5vw, 3.65rem); line-height: 1; }
+.cabin-crest {
+  display: block;
+  width: clamp(74px, 17vw, 106px);
+  height: auto;
+  margin: 0 auto 22px;
+  border: 1px solid #a78353;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #182028, 0 0 0 5px #876b49;
+}
+.btn-primary { box-shadow: inset 0 1px #ffffff43, 0 2px 6px #0004; }
+.section-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.section-header h2, .section-header h3 { margin: 0; }
+.lobby-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-inline-start: auto; }
+#screen-lobby > .lobby-section:has(#nick-setup-block[hidden]) { display: none; }
+.room-access { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 12px 0; color: var(--text-muted); }
+.room-access select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px;
+  color: var(--text-main);
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+}
+.public-rooms { border-top: 1px solid var(--border-color); padding-top: 14px; margin-bottom: 0; }
+#public-room-list { display: grid; gap: 6px; margin-top: 9px; max-height: 230px; overflow: auto; }
+#public-room-list p { margin: 4px 0; color: var(--text-muted); }
+.public-room { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #b38b5545; padding: 8px 10px; border-radius: 8px; }
+.public-room div { min-width: 0; overflow-wrap: anywhere; }
+.public-room small, .profile-overview small { display: block; color: var(--text-muted); }
+.profile-dialog {
+  width: min(880px, calc(100% - 18px));
+  max-height: 90vh;
+  color: var(--text-main);
+  padding: clamp(14px, 3vw, 26px);
+  border-radius: 14px;
+  overflow: auto;
+}
+.profile-dialog::backdrop { background: #080f14c2; }
+.profile-dialog .form-row { align-items: center; margin-top: 14px; }
+.profile-dialog input { min-width: 0; }
+#profile-nick-status { margin: 8px 0 15px; color: var(--text-muted); font-size: .9rem; }
+.profile-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.profile-overview > div, .profile-stat-card { border: 1px solid #b38b5559; padding: 10px; border-radius: 8px; background: #080f1436; }
+.profile-overview strong { display: block; color: var(--accent); font: 1.6rem Georgia, serif; overflow-wrap: anywhere; }
+.profile-overview span { font-size: .88rem; color: var(--text-muted); }
+.profile-overview.with-bot-rating { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rewards-table-wrap { overflow-x: auto; }
+.rewards-table { width: 100%; min-width: 500px; border-collapse: collapse; }
+.rewards-table th, .rewards-table td { text-align: start; padding: 7px 6px; border-bottom: 1px solid #b38b5545; }
+.rewards-table thead th { color: var(--text-muted); font-size: .9rem; }
+.rewards-table td { width: 16%; }
+.rewards-table input { width: 100%; padding: 7px; font-size: .95rem; }
+.rewards-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+#rewards-status { margin: 0; color: var(--text-muted); }
+.profile-avatars { margin: 0 0 15px; padding: 0; border: 0; min-width: 0; }
+.profile-avatars legend { margin-bottom: 8px; color: var(--text-muted); }
+.avatar-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.avatar-option { position: relative; display: grid; justify-items: center; gap: 5px; padding: 6px 8px; border: 1px solid #b38b5559; border-radius: 8px; cursor: pointer; }
+.avatar-option input { position: absolute; inset-block-start: 6px; inset-inline-start: 5px; margin: 0; accent-color: var(--accent); }
+.avatar-option:has(input:checked) { border-color: var(--accent); background: #b38b5526; }
+.avatar-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.avatar-option span { min-width: 0; font-size: .8rem; text-align: center; overflow-wrap: anywhere; }
+.avatar-group-title { margin: 0 0 8px; font-size: .95rem; }
+.avatar-group-title--pirates { color: var(--accent); }
+.avatar-group + .avatar-group { margin-top: 14px; }
+.avatar-options--pirates .avatar-option { background: #72322f30; border-color: #ae645b8c; }
+.avatar-options--pirates .avatar-option:has(input:checked) { border-color: var(--accent); background: #9a483d55; }
+.profile-portrait {
+  display: block;
+  flex: none;
+  width: var(--portrait-size);
+  height: var(--portrait-size);
+  background-color: var(--bg-panel);
+  background-size: 200% 200%;
+  background-position: var(--portrait-position);
+  background-repeat: no-repeat;
+  border: 1px solid #b38b55a6;
+  border-radius: 50%;
+}
+.battle-players, .battle-player { display: flex; align-items: center; gap: 8px; }
+.battle-players { flex-wrap: wrap; gap: 8px 18px; }
+.battle-player { min-width: 0; }
+.battle-player span { min-width: 0; overflow-wrap: anywhere; }
+.battle-player small { display: block; color: var(--text-muted); }
+.profile-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 10px; }
+.profile-stat-card { min-width: 0; }
+.profile-stat-card h3, .profile-stat-card h4, .profile-stat-card p { margin: 4px 0 8px; }
+.profile-stat-card h4, .profile-empty { font-size: .9rem; color: var(--text-muted); }
+.profile-stat-card details { margin-top: 10px; }
+.profile-stat-card table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+.profile-stat-card th, .profile-stat-card td { text-align: start; overflow-wrap: anywhere; padding: 6px 4px; border-bottom: 1px solid #b38b5545; }
+.profile-stat-card tbody th { font-weight: 500; }
+.streak-scroll { overflow: auto; max-height: 210px; }
+.streak-chart { display: flex; width: max-content; min-width: 100%; padding: 2px 0; }
+.streak-slot { display: grid; grid-template-rows: calc(var(--up) * var(--unit)) calc(var(--down) * var(--unit)); flex: 0 0 calc(var(--unit) + 2px); }
+.streak-up, .streak-down { display: flex; flex-direction: column; padding-inline: 1px; }
+.streak-up { justify-content: end; --bar-color: #78ce9e; }
+.streak-down { border-top: 1px solid #c2ab8c8c; --bar-color: #ef8882; }
+.streak-bar { display: block; flex: none; height: calc(var(--count) * var(--unit)); background: repeating-linear-gradient(to bottom, var(--bar-color) 0 calc(var(--unit) - 1px), transparent calc(var(--unit) - 1px) var(--unit)); }
+@media (max-width: 470px) {
+  .card { padding: 15px; }
+  #screen-lobby .screen-header { flex-wrap: wrap; }
+  #screen-lobby .screen-header h2 { order: 1; width: 100%; }
+  .form-row { flex-wrap: wrap; }
+  .form-row input { min-width: 0; }
+  .profile-overview > div { padding: 6px; }
+  .profile-overview.with-bot-rating { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .avatar-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .avatar-option { padding-inline: 4px; }
+}
 </style>
 </head>
 <body class="phase-dawn">
@@ -715,7 +858,7 @@ input:focus {
 
   <main class="desk-wrapper">
     <section id="screen-start" class="screen card">
-      <div class="crest">🧭</div>
+      <img class="cabin-crest" src="./assets/icons/sea-boar-192.png" alt="" width="106" height="106" />
       <h1>Стол Капитана</h1>
       <p class="subtitle">Морские баталии, навигационные карты и судовой журнал</p>
       <button id="btn-to-access" class="btn btn-primary" type="button">Войти в каюту</button>
@@ -726,7 +869,7 @@ input:focus {
       <p class="subtitle">Введите код допуска к капитанскому столу (по умолчанию: 1234)</p>
       <div class="form-row">
         <input id="input-access-code" type="password" inputmode="numeric" maxlength="12" placeholder="••••" autocomplete="off" />
-        <button id="btn-verify-code" class="btn btn-primary" type="button">Открыть</button>
+        <button id="btn-verify-code" class="btn btn-primary" type="button">От пяти до тридцати</button>
       </div>
       <p id="access-error" class="error-msg" hidden>Неверный шифр доступа. Попробуйте ещё раз.</p>
     </section>
@@ -738,7 +881,7 @@ input:focus {
         <div class="game-tile__icon">⚓</div>
         <div class="game-tile__body">
           <h3>Морской Бой</h3>
-          <p>Эскадра от 5×5 до 30×30: линейные, квадратные и фигурные корабли, сетевой бой и дуэль с ботом</p>
+          <p>Сетевые комнаты и дуэли с ботом на полях от 2×1 до 100×100</p>
         </div>
       </div>
     </section>
@@ -747,16 +890,17 @@ input:focus {
       <div class="screen-header">
         <button id="btn-back-to-games" class="btn btn-ghost" type="button">← К играм</button>
         <h2>Подготовка к походу</h2>
+        <div class="lobby-actions">
+          <button id="btn-rewards" class="btn btn-ghost" type="button" hidden>Награды</button>
+          <button id="btn-profile" class="btn btn-ghost" type="button">Профиль</button>
+        </div>
       </div>
 
       <div class="lobby-section">
         <label class="section-label">Имя капитана</label>
         <div id="nick-setup-block" class="form-row">
-          <input id="input-nickname" type="text" maxlength="24" placeholder="Например, Капитан Флинт" />
+          <input id="input-nickname" type="text" maxlength="40" placeholder="Например, Капитан Флинт" />
           <button id="btn-save-nick" class="btn btn-secondary" type="button">Записать</button>
-        </div>
-        <div class="nick-actions">
-          <button id="btn-change-nick" class="btn btn-link" type="button">Сменить имя</button>
         </div>
       </div>
 
@@ -772,7 +916,13 @@ input:focus {
           <input id="input-room-code" type="text" maxlength="10" placeholder="Введите общий код" />
           <button id="btn-create-room" class="btn btn-secondary" type="button">Создать комнату</button>
         </div>
+        <label class="room-access">Видимость <select id="room-visibility"><option value="private">Закрытая · по коду или ссылке</option><option value="public">Публичная · в списке комнат</option></select></label>
         <button id="btn-join-room" class="btn btn-primary btn-wide" type="button">Войти в комнату</button>
+      </div>
+
+      <div class="lobby-section public-rooms">
+        <div class="section-header"><h3>Открытые комнаты</h3><button id="btn-refresh-rooms" class="btn btn-ghost" type="button">Обновить</button></div>
+        <div id="public-room-list" aria-live="polite"></div>
       </div>
 
       <p id="lobby-error" class="error-msg" hidden></p>
@@ -782,6 +932,38 @@ input:focus {
       <div id="battleship-root"></div>
     </section>
   </main>
+
+  <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-title">
+    <div class="section-header"><h2 id="profile-title">Профиль капитана</h2><form method="dialog"><button class="btn btn-ghost" type="submit">Закрыть</button></form></div>
+    <form id="profile-nickname" class="form-row">
+      <label for="profile-nick">Ник</label><input id="profile-nick" type="text" maxlength="40" required>
+      <button id="profile-save-nick" class="btn btn-secondary" type="submit">Сохранить</button>
+    </form>
+    <p id="profile-nick-status" role="status"></p>
+    <fieldset class="profile-avatars">
+      <legend>Аватар</legend>
+      <div id="profile-avatar-options"></div>
+    </fieldset>
+    <div id="profile-overview" class="profile-overview"></div>
+    <label class="room-access" for="profile-rank">Звание <select id="profile-rank"></select></label>
+    <div id="profile-stats" class="profile-stats"></div>
+  </dialog>
+
+  <dialog id="rewards-dialog" class="profile-dialog" aria-labelledby="rewards-title">
+    <div class="section-header"><h2 id="rewards-title">Награды по званиям</h2><form method="dialog"><button class="btn btn-ghost" type="submit">Закрыть</button></form></div>
+    <p class="subtitle">Базовые значения до бонусов за серию. В графе вычета укажите, сколько очков нужно снять. Новые значения действуют со следующего боя.</p>
+    <form id="rewards-form" novalidate>
+      <label class="room-access" for="rewards-mode">Режим <select id="rewards-mode">
+        <option value="pvp">С игроком</option>
+        <option value="bot">С ботом</option>
+      </select></label>
+      <div id="rewards-tables"></div>
+      <div class="rewards-footer">
+        <button id="rewards-save" class="btn btn-primary" type="submit">Сохранить награды</button>
+        <p id="rewards-status" role="status"></p>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="fleet3d-dialog" class="fleet3d-dialog" aria-label="3D-обзор своего флота">
     <div class="fleet3d-tools">
@@ -1334,78 +1516,58 @@ input:focus {
       return true;
     }
 
-    function generateRandomFleetForSize(size, height = size) {
-      const spec = getFleetSpecForSize(size);
-      for (let attempt = 0; attempt < 300; attempt++) {
-        const grid = createEmptyGrid(size, height);
-        const ships = [];
-        let ok = true;
-
-        spec.forEach((shapeKey, idx) => {
-          if (!ok) return;
-          const tpl = SHAPE_TEMPLATES[shapeKey] || SHAPE_TEMPLATES.line1;
-          const shipId = idx + 1;
-          let placed = false;
-
-          for (let tries = 0; tries < 140; tries++) {
-            const rot = Math.floor(Math.random() * 4);
-            const offsets = rotateOffsets(tpl.cells, rot);
-            const r = Math.floor(Math.random() * height);
-            const c = Math.floor(Math.random() * size);
-
-            if (canPlaceOffsets(grid, size, r, c, offsets)) {
-              const cells = offsets.map(([dr, dc]) => {
-                const nr = r + dr;
-                const nc = c + dc;
-                grid[nr][nc] = shipId;
-                return [nr, nc];
-              });
-              ships.push({
-                id: shipId,
-                shapeKey,
-                label: tpl.label,
-                len: cells.length,
-                cells,
-                hits: 0
-              });
-              placed = true;
-              break;
-            }
-          }
-
-          if (!placed) {
-            ok = false;
-          }
-        });
-
-        if (ok) return { grid, ships };
-      }
-
-      // Резервная расстановка без коллизий, если плотный уровень
-      const grid = createEmptyGrid(size, height);
-      const ships = spec.map((shapeKey, idx) => {
-        const tpl = SHAPE_TEMPLATES[shapeKey] || SHAPE_TEMPLATES.line1;
-        return {
-          id: idx + 1,
-          shapeKey,
-          label: tpl.label,
-          len: tpl.cells.length,
-          cells: [],
-          hits: 0
-        };
+    function generateRandomFleetForSize(size, height = size, fixedShips = []) {
+      const fixedGrid = createEmptyGrid(size, height);
+      const initialShips = getFleetSpecForSize(size).map((shapeKey, index) => {
+        const tpl = SHAPE_TEMPLATES[shapeKey];
+        const id = index + 1;
+        const cells = fixedShips[index]?.cells ?? [];
+        for (const [r, c] of cells) fixedGrid[r][c] = id;
+        return { id, shapeKey, label: tpl.label, len: tpl.cells.length, cells, hits: 0 };
       });
-      return { grid, ships };
+      const unplaced = initialShips.filter(ship => !ship.cells.length)
+        .map(ship => ({ ship, offsets: [0, 1, 2, 3].map(turn => rotateOffsets(SHAPE_TEMPLATES[ship.shapeKey].cells, turn)) }));
+      const findPlacement = (grid, offsets) => {
+        for (let i = 0; i < 140; i++) {
+          const r = Math.floor(Math.random() * height), c = Math.floor(Math.random() * size);
+          const shape = offsets[Math.floor(Math.random() * 4)];
+          if (canPlaceOffsets(grid, size, r, c, shape)) return shape.map(([dr, dc]) => [r + dr, c + dc]);
+        }
+        const start = Math.floor(Math.random() * height * size);
+        for (let i = 0; i < height * size; i++) {
+          const at = (start + i) % (height * size), r = Math.floor(at / size), c = at % size;
+          const shape = offsets.find(candidate => canPlaceOffsets(grid, size, r, c, candidate));
+          if (shape) return shape.map(([dr, dc]) => [r + dr, c + dc]);
+        }
+        return null;
+      };
+      for (let attempt = 0; attempt < 300; attempt++) {
+        const grid = fixedGrid.map(row => row.slice());
+        const ships = initialShips.slice();
+        let placed = 0;
+        for (const { ship, offsets } of unplaced) {
+          const cells = findPlacement(grid, offsets);
+          if (!cells) break;
+          ships[ship.id - 1] = { ...ship, cells };
+          for (const [r, c] of cells) grid[r][c] = ship.id;
+          placed++;
+        }
+        if (placed === unplaced.length) return { grid, ships, complete: true };
+        if (!placed) break;
+      }
+      return { grid: fixedGrid, ships: initialShips, complete: false };
     }
 
     class BattleshipGame {
-      constructor({ roomCode, playerName, rankId, network, onExit }) {
+      constructor({ roomCode, playerName, rankId, network, mode = 'pvp', onExit }) {
         this.roomCode = roomCode;
         this.playerName = playerName;
         this.rank = RANKS.find((r) => r.id === rankId) || RANKS.find(r => r.id === 'matros');
         this.network = network;
         this.onExit = onExit || (() => {});
         this.root = document.getElementById('battleship-root');
-        this.mode = 'pvp';
+        this.mode = mode;
+        this.appliedResults = new Set();
         this.round = null;
         const savedView = localStorage.getItem('captain_board_view');
         this.boardMode = ['scheme','3d','aquatoria'].includes(savedView) ? savedView : 'aquatoria';
@@ -1424,7 +1586,7 @@ input:focus {
         this.boardFrames = {};
         this.peerConnected = false;
         this.peerName = 'Соперник';
-        this.networkStatus = `Комната ${this.roomCode}: ожидание второго капитана...`;
+        this.networkStatus = mode === 'bot' ? 'Расставьте флот для боя с ботом.' : `Комната ${this.roomCode}: ожидание второго капитана...`;
         this.myReady = false;
         this.peerReady = false;
         this.phase = 'setup';
@@ -1465,6 +1627,7 @@ input:focus {
       }
 
       _resetBoards() {
+        this.battleView = null;
         const sz = this.size;
         const spec = getFleetSpecForSize(sz);
         this.myGrid = createEmptyGrid(sz, this.height);
@@ -1574,13 +1737,9 @@ input:focus {
       }
 
       startPractice() {
-        if (!this._allShipsPlaced()) {
-          const fleet = generateRandomFleetForSize(this.size, this.height);
-          this.myGrid = fleet.grid;
-          this.myShips = fleet.ships;
-        }
+        if (this.phase !== 'setup' || this.mode !== 'bot' || !this._allShipsPlaced()) return;
         this.botFleet = generateRandomFleetForSize(this.size, this.height);
-        if (!this._allShipsPlaced() || this.botFleet.ships.some(ship => ship.cells.length !== ship.len)) {
+        if (!this.botFleet.complete) {
           this.roomStatus('Не удалось расставить флот. Попробуйте ещё раз.', false);
           return;
         }
@@ -1589,6 +1748,7 @@ input:focus {
         this.network = null;
         this.roomCode = 'Практика';
         this.mode = 'bot';
+        this.practiceRewards = rewardSettings;
         this.myGrid = this.myGrid.map(row => row.map(value => value ? 1 : 0));
         this.phase = 'battle';
         this.myTurn = true;
@@ -1596,6 +1756,18 @@ input:focus {
         this.networkStatus = 'Тренировочный бой против бота';
         captainAudio.setMusicRank(this.rank.id);
         this._log('🔥 Бой против Адмирала-бота начался! Ваш выстрел.');
+        this.render();
+      }
+
+      preparePractice() {
+        this.network?.disconnect();
+        this.network = null;
+        this.serverPeer = null;
+        this.peerConnected = false;
+        this.roomCode = 'Практика';
+        this.mode = 'bot';
+        this.myReady = false;
+        this.networkStatus = 'Расставьте флот для боя с ботом.';
         this.render();
       }
 
@@ -1630,6 +1802,7 @@ input:focus {
       }
 
       applyRoomState(state) {
+        if (this.mode !== 'pvp') return;
         this.roomCode = state.code;
         const rank = RANKS.find(item => item.id === state.rankId);
         const newRound = this.round != null && this.round !== state.round;
@@ -1643,12 +1816,14 @@ input:focus {
         }
         this.round = state.round;
         captainAudio.setMusicRank(rank.id);
+        const peerProfileChanged = this.serverPeer?.profile?.avatar !== state.peer?.profile?.avatar ||
+          this.serverPeer?.profile?.level !== state.peer?.profile?.level;
         this.serverPeer = state.peer;
         const status = state.peer
           ? (state.peer.online ? 'В комнате: ' + this.playerName + ' и ' + state.peer.name + ' (вход в ' + formatTimeNow(state.peer.joined) + ')'
             : 'Соперник временно отключился. Ждём восстановления связи…')
           : 'Ждём второго капитана по ссылке или коду.';
-        const changed = newRound || this.renderedRank !== rank.id || this.networkStatus !== status ||
+        const changed = newRound || peerProfileChanged || this.renderedRank !== rank.id || this.networkStatus !== status ||
           this.phase !== state.phase || this.myTurn !== state.myTurn ||
           this.myReady !== state.ready || this.peerReady !== Boolean(state.peer?.ready) || state.shots.length;
         this.renderedRank = rank.id;
@@ -1661,6 +1836,11 @@ input:focus {
         this.myTurn = state.myTurn;
         if (state.own) this.myGrid = state.own;
         if (state.enemy) this.enemyGrid = state.enemy;
+        for (const result of state.results ?? []) {
+          if (this.appliedResults.has(result.id)) continue;
+          this.appliedResults.add(result.id);
+          saveBattleResult({ ...result, mode: 'pvp' });
+        }
 
         if (this.myReady && !previousReady) this._log('✅ ' + this.playerName + ' готов играть.');
         if (this.peerReady && !previousPeerReady) this._log('✅ ' + this.peerName + ' готов играть.');
@@ -1758,6 +1938,8 @@ input:focus {
         if (allBotSunk) {
           this.phase = 'gameover';
           this.winnerText = 'Победа, капитан ' + this.playerName + '!';
+          const reward = captainProfile.rewardFor(this.practiceRewards, 'bot', this.rank.id, true);
+          saveBattleResult({ mode: 'bot', rank: this.rank.id, won: true, reward });
           captainAudio.playCue('win');
         }
         this.render();
@@ -1818,11 +2000,13 @@ input:focus {
             this.phase = 'gameover';
             this.myTurn = false;
             this.winnerText = 'Адмирал-бот одержал победу!';
+            const reward = captainProfile.rewardFor(this.practiceRewards, 'bot', this.rank.id, false);
+            saveBattleResult({ mode: 'bot', rank: this.rank.id, won: false, reward });
             this.render();
             return;
           }
           this.render();
-          setTimeout(() => this._botTurn(), 450);
+          setTimeout(() => this._botTurn(), SHOT_EFFECT_MS);
         } else {
           this.myGrid[r][c] = 2;
           captainAudio.playCue('miss');
@@ -1842,21 +2026,44 @@ input:focus {
         return 14;
       }
 
+      _cellMarkup(grid, isEnemy, r, c, px, aquatoria, colLabels) {
+        const ownSetup = !isEnemy && this.phase === 'setup';
+        const canPlaceOwn = ownSetup && !this.myReady;
+        const val = ownSetup && grid[r][c] ? 1 : grid[r][c];
+        const key = r * this.size + c;
+        const fog = isEnemy && val === 0;
+        const start = this.shotEffects[isEnemy ? 'enemy' : 'own'].get(key);
+        const age = start === undefined ? SHOT_EFFECT_MS : Math.floor(performance.now() - start);
+        const impact = age < SHOT_EFFECT_MS;
+        const revealStart = isEnemy && val === CONFIRMED_WATER ? this.fogReveals.get(key) : undefined;
+        const revealAge = revealStart === undefined ? SHOT_EFFECT_MS : Math.floor(performance.now() - revealStart);
+        const clearing = revealAge < SHOT_EFFECT_MS;
+        const outcome = fog ? 'fog' : ['', 'ship', 'miss', 'hit', 'sunk', 'clear-water'][val];
+        const description = { fog: 'туман', ship: 'свой корабль', miss: 'море', hit: 'попадание, обломки', sunk: 'потоплен, обломки' }[outcome] || 'море';
+        const cls = ['bs-cell', isEnemy && 'enemy', canPlaceOwn && 'own-setup', outcome, impact && 'is-impacting', clearing && 'clearing-water'].filter(Boolean).join(' ');
+        const wreck = val === 3 || val === 4 ? '<span class="bs-wreck" aria-hidden="true"></span>' : '';
+        const effect = impact ? '<span class="bs-shot-cloud"></span><span class="bs-shot-ball"></span><span class="bs-shot-splash"></span>' : '';
+        const disabled = (isEnemy ? val !== 0 : !canPlaceOwn) ? 'disabled' : '';
+        const spacing = px + (aquatoria ? 0 : 1.5);
+        const fogPosition = fog || clearing ? `--fog-position:${-c * spacing}px ${-r * spacing}px;` : '';
+        const offset = (impact ? '--shot-age:-' + age + 'ms;' : '') + (clearing ? '--reveal-age:-' + revealAge + 'ms;' : '') + fogPosition;
+        const label = colLabels[c] + (r + 1) + ' · ' + (impact ? 'выстрел' : description);
+        return `<button class="${cls}" aria-label="${label}" style="width:${px}px;height:${px}px;font-size:${Math.max(10, Math.round(px * .48))}px;${offset}" data-r="${r}" data-c="${c}" ${disabled}>${wreck}${effect}</button>`;
+      }
+
       _renderBoard(grid, isEnemy) {
         const sz = this.size;
         const colLabels = getColLabels(sz);
         const px = this._cellPixelSize();
         const labelPx = Math.max(20, Math.min(26, px));
-        const ownSetup = !isEnemy && this.phase === 'setup';
-        const canPlaceOwn = ownSetup && !this.myReady;
-        const fontPx = Math.max(10, Math.round(px * 0.48));
         const rows = this.height;
         const cols = sz;
         const aquatoria = this.boardMode === 'aquatoria' && !this.aquatoriaFallback;
         const rowHeight = px;
         const gridTag = aquatoria ? `<div class="bs-physical-grid" style="grid-template-columns:${px}px repeat(${cols}, ${px}px);grid-template-rows:${px}px repeat(${rows}, ${px}px);">` : "";
 
-        let html = `<div class="bs-board-viewport ${aquatoria ? 'is-aquatoria' : this.boardMode === 'scheme' || this.aquatoriaFallback ? 'is-scheme' : ''}" data-board="${isEnemy ? 'enemy' : 'own'}" tabindex="0" aria-label="${isEnemy ? 'Вражеское поле' : 'Своё поле'}"><div class="bs-grid" style="grid-template-columns:${labelPx}px repeat(${cols}, ${px}px);grid-template-rows:${labelPx}px repeat(${rows}, ${rowHeight}px);">${gridTag}`;
+        const locked = isEnemy && (this.phase !== 'battle' || !this.myTurn) ? 'inert' : '';
+        let html = `<div class="bs-board-viewport ${aquatoria ? 'is-aquatoria' : this.boardMode === 'scheme' || this.aquatoriaFallback ? 'is-scheme' : ''}" data-board="${isEnemy ? 'enemy' : 'own'}" tabindex="0" aria-label="${isEnemy ? 'Вражеское поле' : 'Своё поле'}"><div class="bs-grid" ${locked} style="grid-template-columns:${labelPx}px repeat(${cols}, ${px}px);grid-template-rows:${labelPx}px repeat(${rows}, ${rowHeight}px);">${gridTag}`;
         html += '<div class="bs-label"></div>';
         for (let c = 0; c < cols; c++) {
           html += `<div class="bs-label" style="font-size:${Math.max(9, Math.round(px * 0.34))}px;">${colLabels[c]}</div>`;
@@ -1864,28 +2071,7 @@ input:focus {
         for (let r = 0; r < rows; r++) {
           html += `<div class="bs-label" style="font-size:${Math.max(9, Math.round(px * 0.34))}px;">${r + 1}</div>`;
           for (let c = 0; c < cols; c++) {
-            const val = ownSetup && grid[r][c] ? 1 : grid[r][c];
-            const key = r * sz + c;
-            const fog = isEnemy && val === 0;
-            const start = (isEnemy ? this.shotEffects.enemy : this.shotEffects.own).get(key);
-            const age = start === undefined ? SHOT_EFFECT_MS : Math.floor(performance.now() - start);
-            const impact = age < SHOT_EFFECT_MS;
-            const revealStart = isEnemy && val === CONFIRMED_WATER ? this.fogReveals.get(key) : undefined;
-            const revealAge = revealStart === undefined ? SHOT_EFFECT_MS : Math.floor(performance.now() - revealStart);
-            const clearing = revealAge < SHOT_EFFECT_MS;
-            const outcome = fog ? 'fog' : ['', 'ship', 'miss', 'hit', 'sunk', 'clear-water'][val];
-            const description = { fog: 'туман', ship: 'свой корабль', miss: 'море', hit: 'попадание, обломки', sunk: 'потоплен, обломки' }[outcome] || 'море';
-            const cls = ['bs-cell', isEnemy && 'enemy', canPlaceOwn && 'own-setup', outcome, impact && 'is-impacting', clearing && 'clearing-water'].filter(Boolean).join(' ');
-            const wreck = val === 3 || val === 4 ? '<span class="bs-wreck" aria-hidden="true"></span>' : '';
-            const effect = impact ? '<span class="bs-shot-cloud"></span><span class="bs-shot-ball"></span><span class="bs-shot-splash"></span>' : '';
-            const disabled = isEnemy
-              ? (this.phase !== 'battle' || !this.myTurn || val !== 0 ? 'disabled' : '')
-              : (canPlaceOwn ? '' : 'disabled');
-            const fogPosition = fog || clearing ? '--fog-position:' + (-c * (px + (aquatoria ? 0 : 1.5))) + 'px ' + (-r * (rowHeight + (aquatoria ? 0 : 1.5))) + 'px;' : '';
-            const offset = (impact ? '--shot-age:-' + age + 'ms;' : '') +
-              (clearing ? '--reveal-age:-' + revealAge + 'ms;' : '') + fogPosition;
-            const label = colLabels[c] + (r + 1) + ' · ' + (impact ? 'выстрел' : description);
-            html += '<button class="' + cls + '" aria-label="' + label + '" style="width:' + px + 'px;height:' + rowHeight + 'px;font-size:' + fontPx + 'px;' + offset + '" data-r="' + r + '" data-c="' + c + '" ' + disabled + '>' + wreck + effect + '</button>';
+            html += this._cellMarkup(grid, isEnemy, r, c, px, aquatoria, colLabels);
           }
         }
         if (aquatoria) {
@@ -1894,6 +2080,58 @@ input:focus {
           html += `<canvas class="bs-board-frame" aria-hidden="true" style="left:${labelPx + 4.5}px;top:${labelPx + 4.5}px;width:${cols * (px + 1.5) - 1.5}px;height:${rows * (px + 1.5) - 1.5}px"></canvas>`;
         }
         return html + '</div></div>';
+      }
+
+      _cacheBattleView(key, banner, log) {
+        const boards = ['own', 'enemy'].map(side => {
+          const viewport = this.root.querySelector(`[data-board="${side}"]`);
+          const data = side === 'own' ? this.myGrid : this.enemyGrid;
+          return {
+            side, viewport, grid: viewport.querySelector('.bs-grid'), cells: [...viewport.querySelectorAll('.bs-cell')],
+            values: data.map(row => Uint8Array.from(row)), shots: new Map(this.shotEffects[side]),
+            reveals: side === 'enemy' ? new Map(this.fogReveals) : new Map()
+          };
+        });
+        this.battleView = { key, boards, banner, log, revision: 0 };
+      }
+
+      _updateBattleView(banner, log) {
+        const view = this.battleView;
+        if (view.banner !== banner) this.root.querySelector('.bs-status-banner').innerHTML = view.banner = banner;
+        if (view.log !== log) this.root.querySelector('.bs-log').innerHTML = view.log = log;
+        const px = this._cellPixelSize(), cols = this.size;
+        const labels = getColLabels(cols), template = document.createElement('template');
+        let ownChanged = false;
+        for (const board of view.boards) {
+          const enemy = board.side === 'enemy';
+          const data = enemy ? this.enemyGrid : this.myGrid;
+          const shots = this.shotEffects[board.side], reveals = enemy ? this.fogReveals : board.reveals;
+          const aquatoria = board.viewport.classList.contains('is-aquatoria');
+          if (enemy) board.grid.inert = this.phase !== 'battle' || !this.myTurn;
+          const changed = new Set();
+          for (let r = 0; r < this.height; r++) for (let c = 0; c < cols; c++) {
+            if (data[r][c] === board.values[r][c]) continue;
+            board.values[r][c] = data[r][c];
+            changed.add(r * cols + c);
+            if (!enemy) ownChanged = true;
+          }
+          for (const [before, after] of [[board.shots, shots], [board.reveals, reveals]]) {
+            for (const [cell, time] of after) if (before.get(cell) !== time) changed.add(cell);
+            for (const cell of before.keys()) if (!after.has(cell)) changed.add(cell);
+          }
+          if (changed.size) view.revision++;
+          for (const cell of changed) {
+            template.innerHTML = this._cellMarkup(data, enemy, Math.floor(cell / cols), cell % cols, px, aquatoria, labels);
+            const next = template.content.firstElementChild;
+            const focus = document.activeElement === board.cells[cell];
+            board.cells[cell].replaceWith(next);
+            board.cells[cell] = next;
+            if (focus) (next.disabled ? board.viewport : next).focus({ preventScroll: true });
+          }
+          board.shots = new Map(shots);
+          board.reveals = new Map(reveals);
+        }
+        if (ownChanged && this.boardMode === '3d') window.drawFleetBoards?.(this);
       }
 
 
@@ -1959,13 +2197,28 @@ input:focus {
           turnLabel = `🏁 ${this.winnerText}`;
         }
 
+        const players = this.mode === 'bot' ? `<div><strong>Игроки</strong> ${escapeHtml(this.playerName)} и Адмирал-бот</div>`
+          : `<div class="battle-players">${renderBattlePlayer(this.playerName, this.network?.playerProfile, true)}
+            ${this.serverPeer ? renderBattlePlayer(this.serverPeer.name, this.serverPeer.profile) : '<span>Ожидание соперника</span>'}</div>`;
+        const banner = `
+          ${players}
+          <div><strong>Связь</strong> ${escapeHtml(this.networkStatus)}</div>
+          <div><strong>Готовность</strong> ${escapeHtml(this.playerName)} — ${this.myReady ? 'готов играть' : 'расставляет'}${this.peerConnected ? ` · ${escapeHtml(this.peerName)} — ${this.peerReady ? 'готов играть' : 'расставляет'}` : ''}</div>
+          <div><strong>Статус</strong> ${escapeHtml(turnLabel)}</div>`;
+        const log = this.logs.map(line => `<div>${escapeHtml(line)}</div>`).join('');
+        const battleKey = this.phase === 'setup' ? null : JSON.stringify([this.rank.id, this.round, this.mode, this.boardMode, this.aquatoriaFallback, this.isFullscreen]);
+        if (battleKey && this.battleView?.key === battleKey) {
+          this._updateBattleView(banner, log);
+          return;
+        }
         const allPlaced = this._allShipsPlaced();
+        const anyPlaced = this.myShips.some(ship => ship.cells.length);
 
         this.root.innerHTML = `
           <div class="bs-shell">
             <div class="bs-topbar">
               <div>
-                <strong>⚓ Морской Бой</strong><span class="bs-room-badge">v21.1</span>
+                <strong>⚓ Морской Бой</strong><span class="bs-room-badge">v22.8</span>
                 <span class="bs-room-badge">Звание: <strong>${this.rank.name} (${sz}×${this.height})</strong></span>
                 <span class="bs-room-badge">Комната: <strong>${this.roomCode}</strong></span>
               </div>
@@ -1985,24 +2238,19 @@ input:focus {
               </div>
             </div>
 
-            <div class="bs-status-banner">
-              <div><strong>Игроки:</strong> ${escapeHtml(this.playerName)}${this.mode === 'bot' ? ' и Адмирал-бот' : this.peerConnected ? ` и <strong>${escapeHtml(this.peerName)}</strong>` : ' (ожидание второго игрока)'}</div>
-              <div><strong>Сеть:</strong> ${escapeHtml(this.networkStatus)}</div>
-              <div><strong>Готовность:</strong> ${escapeHtml(this.playerName)} — ${this.myReady ? '✅ готов играть' : '⏳ расставляет'}${this.peerConnected ? ` • ${escapeHtml(this.peerName)} — ${this.peerReady ? '✅ готов играть' : '⏳ ещё не готов'}` : ''}</div>
-              <div><strong>Статус:</strong> ${escapeHtml(turnLabel)}</div>
-            </div>
+            <div class="bs-status-banner">${banner}</div>
             <div class="bs-controls">
               ${
                 this.phase === 'setup'
                   ? `
                     <button ${this.myReady ? 'disabled' : ''} id="bs-btn-rotate" class="btn btn-secondary" type="button">🔄 Повернуть (${this.rotation * 90}°)</button>
-                    <button ${this.myReady ? 'disabled' : ''} id="bs-btn-shuffle" class="btn btn-secondary" type="button">🎲 Переставить флот</button>
+                    <button ${this.myReady || allPlaced ? 'disabled' : ''} id="bs-btn-shuffle" class="btn btn-secondary" type="button">🎲 ${anyPlaced && !allPlaced ? 'Дорасставить случайно' : 'Расставить случайно'}</button>
                     <button ${this.myReady ? 'disabled' : ''} id="bs-btn-clear" class="btn btn-ghost" type="button">🧹 Очистить</button>
-                    <button id="bs-btn-ready" class="btn btn-primary" type="button" ${this.myReady || !allPlaced || !this.network?.connected ? 'disabled' : ''}>
-                      ${this.myReady ? '✅ Готовность подтверждена' : (allPlaced ? '⚔️ Готов к бою' : '⚔️ Расставьте все корабли')}
+                    <button id="bs-btn-ready" class="btn btn-primary" type="button" ${this.myReady || !allPlaced || (this.mode === 'pvp' && !this.network?.connected) ? 'disabled' : ''}>
+                      ${this.myReady ? '✅ Готовность подтверждена' : (allPlaced ? (this.mode === 'bot' ? '⚔️ Начать бой с ботом' : '⚔️ Готов к бою') : '⚔️ Расставьте все корабли')}
                     </button>
                     ${
-                      !this.serverPeer
+                      this.mode === 'pvp' && !this.serverPeer
                         ? `<button id="bs-btn-vs-bot" class="btn btn-secondary" type="button">🤖 Сыграть с ботом</button>`
                         : ''
                     }
@@ -2027,9 +2275,7 @@ input:focus {
               </div>
               `}
             </div>
-            <div class="bs-log">
-              ${this.logs.map((line) => `<div>${escapeHtml(line)}</div>`).join('')}
-            </div>
+            <div class="bs-log">${log}</div>
           </div>
         `;
 
@@ -2071,13 +2317,15 @@ input:focus {
           this.rotation = (this.rotation + 1) % 4;
           this.render();
         });
-        this.root.querySelector('#bs-btn-shuffle')?.addEventListener('click', () => {
+          this.root.querySelector('#bs-btn-shuffle')?.addEventListener('click', () => {
           captainAudio.playCue('ink');
-          const fleet = generateRandomFleetForSize(this.size, this.height);
-          this.myGrid = fleet.grid;
-          this.myShips = fleet.ships;
-          this.myReady = false;
-          this._log('🎲 Флот расставлен случайным образом.');
+          const fleet = generateRandomFleetForSize(this.size, this.height, this.myShips);
+          if (fleet.complete) {
+            this.myGrid = fleet.grid;
+            this.myShips = fleet.ships;
+            this.myReady = false;
+            this._log(anyPlaced ? '🎲 Дорасставлены оставшиеся корабли.' : '🎲 Флот расставлен случайным образом.');
+          } else this._log('⚠️ Не удалось разместить оставшиеся корабли. Передвиньте один из поставленных кораблей и попробуйте снова.');
           this.render();
         });
         this.root.querySelector('#bs-btn-clear')?.addEventListener('click', () => {
@@ -2136,15 +2384,17 @@ input:focus {
         this.root.querySelector('#bs-btn-ready')?.addEventListener('click', () => {
           if (!this._allShipsPlaced()) return;
           captainAudio.playCue('ink');
-          this.network?.update('ready', { placements: this.myShips.map(ship => ship.cells) });
+          if (this.mode === 'bot') this.startPractice();
+          else this.network?.update('ready', { placements: this.myShips.map(ship => ship.cells) });
         });
-        this.root.querySelector('#bs-btn-vs-bot')?.addEventListener('click', () => this.startPractice());
+        this.root.querySelector('#bs-btn-vs-bot')?.addEventListener('click', () => this.preparePractice());
         this.root.querySelector('#bs-btn-rematch')?.addEventListener('click', () => {
           captainAudio.playCue('ink');
           if (this.mode === 'pvp') {
             this.network?.update('rematch');
           } else {
             this._resetBoards();
+            this.networkStatus = 'Расставьте флот для боя с ботом.';
             this.render();
           }
         });
@@ -2152,6 +2402,8 @@ input:focus {
           const cell = event.target.closest('.bs-cell.enemy');
           if (cell && !cell.disabled) this.shootAt(Number(cell.dataset.r), Number(cell.dataset.c));
         });
+        if (battleKey) this._cacheBattleView(battleKey, banner, log);
+        else this.battleView = null;
       }
 
       async toggleFullscreen() {
@@ -2193,6 +2445,20 @@ input:focus {
     let selectedRankId = 'matros';
     let currentGame = null;
     let currentNetwork = null;
+    let publicRoomsPending = false;
+    let publicRoomsMarkup = '';
+    let rewardSettings = captainProfile.defaultRewards;
+    const numberFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 5 });
+    const percentFormat = new Intl.NumberFormat('ru-RU', { style: 'percent', maximumFractionDigits: 1 });
+    const dateFormat = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
+    const profileDialog = document.getElementById('profile-dialog');
+    const profileRank = document.getElementById('profile-rank');
+    const profileAvatarOptions = document.getElementById('profile-avatar-options');
+    const rewardsDialog = document.getElementById('rewards-dialog');
+    const rewardsMode = document.getElementById('rewards-mode');
+    const rewardsTables = document.getElementById('rewards-tables');
+    const rewardsStatus = document.getElementById('rewards-status');
+    const rewardsSave = document.getElementById('rewards-save');
 
     const dayNightCycle = new DayNightCycleController((phase) => {
       currentGame?.notifyCyclePhase(phase);
@@ -2202,6 +2468,238 @@ input:focus {
       document.querySelectorAll('.screen').forEach((el) => {
         el.hidden = el.id !== screenId;
       });
+      if (screenId === 'screen-lobby') {
+        refreshPublicRooms();
+        loadRewardSettings();
+      }
+    }
+
+    async function loadRewardSettings() {
+      if (location.protocol === 'file:') return;
+      try {
+        const response = await fetch('./api/rewards', { cache: 'no-store', signal: AbortSignal.timeout(6500) });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (captainProfile.validRewardConfig(data.settings)) rewardSettings = data.settings;
+        document.getElementById('btn-rewards').hidden = !data.editable;
+      } catch {
+        // Practice can use the last loaded settings when the server is offline.
+      }
+    }
+
+    function showRewardMode() {
+      for (const panel of rewardsTables.querySelectorAll('[data-reward-mode]')) {
+        panel.hidden = panel.dataset.rewardMode !== rewardsMode.value;
+      }
+    }
+
+    function renderRewardsTables(settings) {
+      const headings = ['Опыт за победу', 'Опыт за поражение', 'Рейтинг за победу', 'Вычет рейтинга за поражение'];
+      return ['pvp', 'bot'].map(mode => `
+        <div class="rewards-table-wrap" data-reward-mode="${mode}">
+          <table class="rewards-table">
+            <thead><tr><th scope="col">Звание</th>${headings.map(label => `<th scope="col">${label}</th>`).join('')}</tr></thead>
+            <tbody>${RANKS.map(({ id, name }) => `<tr>
+              <th scope="row">${name}</th>${captainProfile.rewardFields.map((field, index) =>
+                `<td><input type="text" inputmode="decimal" aria-label="${name} · ${headings[index]}" data-mode="${mode}" data-rank="${id}" data-field="${field}" value="${numberFormat.format(settings[mode][id][field]).replace(/[\u00a0\u202f]/g, '')}"></td>`
+              ).join('')}
+            </tr>`).join('')}</tbody>
+          </table>
+        </div>`).join('');
+    }
+
+    async function saveRewardSettings(event) {
+      event.preventDefault();
+      if (rewardsSave.disabled) return;
+      const settings = structuredClone(rewardSettings);
+      for (const input of rewardsTables.querySelectorAll('input')) {
+        const { mode, rank, field } = input.dataset;
+        const value = input.value.trim().replace(',', '.');
+        if (!/^\d+(?:\.\d{1,3})?$/.test(value) || !Number.isSafeInteger(Math.round(Number(value) * 1000))) {
+          rewardsStatus.textContent = 'Введите число от нуля с точностью до трёх знаков после запятой.';
+          rewardsMode.value = mode;
+          showRewardMode();
+          input.focus();
+          return;
+        }
+        settings[mode][rank][field] = Number(value);
+      }
+      rewardsSave.disabled = true;
+      rewardsStatus.textContent = 'Сохраняем…';
+      try {
+        const response = await fetch('./api/rewards', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings),
+          signal: AbortSignal.timeout(6500)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error);
+        rewardSettings = data.settings;
+        rewardsStatus.textContent = 'Сохранено. Действует со следующего боя.';
+      } catch (error) {
+        rewardsStatus.textContent = error.message || 'Не удалось сохранить награды.';
+      } finally {
+        rewardsSave.disabled = false;
+      }
+    }
+
+    async function refreshPublicRooms() {
+      if (publicRoomsPending || document.getElementById('screen-lobby').hidden) return;
+      publicRoomsPending = true;
+      const list = document.getElementById('public-room-list');
+      let markup;
+      try {
+        if (location.protocol === 'file:') throw new Error('Offline');
+        const response = await fetch('./api/rooms', { cache: 'no-store', signal: AbortSignal.timeout(6500) });
+        if (!response.ok) throw new Error('Room list unavailable');
+        const { rooms } = await response.json();
+        markup = rooms.map(({ code, rankId, host }) => {
+          const rank = RANKS.find(item => item.id === rankId);
+          if (!rank || !ROOM_CODE_PATTERN.test(code)) return '';
+          return `<div class="public-room"><div><strong>${escapeHtml(host)}</strong><small>${rank.name} · ${rank.size}×${rank.height ?? rank.size}</small></div><button type="button" class="btn btn-secondary" data-public-code="${code}">Войти</button></div>`;
+        }).join('') || '<p>Пока нет открытых комнат со свободным местом.</p>';
+      } catch {
+        markup = '<p>Список комнат временно недоступен.</p>';
+      } finally {
+        publicRoomsPending = false;
+      }
+      if (markup !== publicRoomsMarkup) {
+        list.innerHTML = markup;
+        publicRoomsMarkup = markup;
+      }
+    }
+
+    function getProfile() {
+      return captainProfile.read(localStorage);
+    }
+
+    function profileIdentity() {
+      const profile = getProfile();
+      if (!profile.id) {
+        profile.id = globalThis.crypto?.randomUUID?.() ??
+          Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('');
+        captainProfile.write(localStorage, profile);
+      }
+      return profile.id;
+    }
+
+    function saveBattleResult(result) {
+      const save = () => {
+        try {
+          const profile = getProfile();
+          if (captainProfile.record(profile, result)) {
+            captainProfile.write(localStorage, profile);
+            if (profileDialog.open) renderProfile();
+            if (result.mode === 'pvp' && currentGame?.mode === 'pvp' && currentNetwork) {
+              const updated = captainProfile.displayProfile(profile);
+              if (currentNetwork.playerProfile.level !== updated.level) {
+                currentNetwork.playerProfile = updated;
+                const game = currentGame;
+                queueMicrotask(() => { if (currentGame === game) game.render(); });
+              }
+            }
+          }
+        } catch (error) {
+          console.warn('Не удалось сохранить результат боя', error);
+        }
+      };
+      if (navigator.locks) navigator.locks.request('captain-profile', save).catch(save);
+      else save();
+    }
+
+    function formatWinRate(stats) {
+      const rate = captainProfile.winRate(stats);
+      return rate == null ? '—' : percentFormat.format(rate);
+    }
+
+    function formatRating({ points, exponent }) {
+      if (exponent == null) return numberFormat.format(points);
+      if (exponent >= -7) {
+        return (points + 10 ** exponent).toLocaleString('ru-RU', { maximumFractionDigits: 7 });
+      }
+      return `${points ? numberFormat.format(points) + ' + ' : ''}10<sup>${exponent}</sup>`;
+    }
+
+    function renderPortrait(avatar, size) {
+      const { atlas, position } = captainProfile.avatars[avatar];
+      const image = captainProfile.avatarAtlases[atlas];
+      return `<span class="profile-portrait" aria-hidden="true" style="background-image:url('./${image}');--portrait-position:${position};--portrait-size:${size}px"></span>`;
+    }
+
+    function renderAvatarChoices() {
+      const choices = Object.entries(captainProfile.avatars);
+      const groups = [
+        ['Пираты', ['pirates']],
+        ['Флот XVII века', ['fleet17', 'fleet17Crew']],
+        ['Флот XVIII века', ['fleet18']],
+        ['Женщины на море XVIII века', ['women18']],
+        ['Классические портреты', ['crew']]
+      ];
+      return groups.map(([name, atlases]) => {
+        const pirates = atlases.includes('pirates');
+        const options = choices.filter(([, avatar]) => atlases.includes(avatar.atlas)).map(([id, avatar]) => `
+          <label class="avatar-option"><input type="radio" name="profile-avatar" value="${id}">
+            ${renderPortrait(id, pirates ? 72 : 60)}<span>${avatar.name}</span>
+          </label>`).join('');
+        return `<section class="avatar-group">
+          <h3 class="avatar-group-title${pirates ? ' avatar-group-title--pirates' : ''}">${name}</h3>
+          <div class="avatar-options${pirates ? ' avatar-options--pirates' : ''}">${options}</div>
+        </section>`;
+      }).join('');
+    }
+
+    function renderBattlePlayer(name, profile, isSelf = false) {
+      const { avatar, level } = captainProfile.normalizeDisplayProfile(profile);
+      return `<div class="battle-player">${renderPortrait(avatar, 40)}<span><strong>${escapeHtml(name)}</strong>
+        <small>Уровень опыта ${level}${isSelf ? ' · Вы' : ''}</small></span></div>`;
+    }
+
+    function renderStreakChart(history) {
+      if (!history.length) return '<p class="profile-empty">Здесь появятся серии после первого боя.</p>';
+      const up = Math.max(1, ...history);
+      const down = Math.max(1, ...history.map(value => -value));
+      const unit = Math.max(5, Math.min(12, Math.floor(144 / (up + down))));
+      const columns = history.map((value, index) => {
+        const label = `Бой ${index + 1} · ${value > 0 ? 'Серия побед' : 'Серия поражений'} · ${Math.abs(value)}`;
+        const bar = `<span class="streak-bar" style="--count:${Math.abs(value)}"></span>`;
+        return `<div class="streak-slot" role="img" aria-label="${label}" title="${label}"><div class="streak-up">${value > 0 ? bar : ''}</div><div class="streak-down">${value < 0 ? bar : ''}</div></div>`;
+      });
+      return `<div class="streak-scroll"><div class="streak-chart" style="--up:${up};--down:${down};--unit:${unit}px">${columns.join('')}</div></div>`;
+    }
+
+    function renderProfile() {
+      const profile = getProfile();
+      const { avatar, level } = captainProfile.displayProfile(profile);
+      for (const option of profileAvatarOptions.querySelectorAll('input')) option.checked = option.value === avatar;
+      const saved = localStorage.getItem(STORAGE_NICK_KEY) || '';
+      const nextChange = captainProfile.nextNicknameChange(profile);
+      const canEdit = !saved || Date.now() >= nextChange;
+      const nickInput = document.getElementById('profile-nick');
+      if (document.activeElement !== nickInput || !canEdit) nickInput.value = saved;
+      nickInput.readOnly = !canEdit;
+      document.getElementById('profile-save-nick').disabled = !canEdit;
+      const status = document.getElementById('profile-nick-status');
+      status.textContent = canEdit ? 'Имя можно менять раз в пять дней.' : `Следующая смена имени доступна ${dateFormat.format(nextChange)}.`;
+      const next = captainProfile.nextLevelAt(profile.xp);
+      const overview = document.getElementById('profile-overview');
+      overview.classList.toggle('with-bot-rating', Boolean(profile.botRating));
+      overview.innerHTML = `
+        <div><span>Уровень опыта</span><strong>${level}</strong></div>
+        <div><span>Опыт</span><strong>${numberFormat.format(profile.xp)}</strong>${next == null ? '' : `<small>Следующий уровень с ${numberFormat.format(next)}</small>`}</div>
+        <div><span>Сетевой рейтинг</span><strong>${formatRating(profile.rating)}</strong></div>
+        ${profile.botRating ? `<div><span>Рейтинг с ботом</span><strong>${formatRating(profile.botRating)}</strong></div>` : ''}`;
+      document.getElementById('profile-stats').innerHTML = [
+        ['bot', 'С ботом'],
+        ['pvp', 'По сети']
+      ].map(([mode, title]) => {
+        const stats = captainProfile.statsFor(profile, mode, profileRank.value);
+        const rivals = Object.values(stats.opponents).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+        return `<section class="profile-stat-card"><h3>${title}</h3>
+          <p>Победы <strong>${stats.wins}</strong> · Поражения <strong>${stats.losses}</strong> · Доля побед <strong>${formatWinRate(stats)}</strong></p>
+          <h4>Серии последних боёв</h4>${renderStreakChart(stats.history)}
+          ${rivals.length ? `<details open><summary>Соперники</summary><table><thead><tr><th scope="col">Игрок</th><th scope="col">Победы</th><th scope="col">Поражения</th></tr></thead>
+            <tbody>${rivals.map(rival => `<tr><th scope="row">${escapeHtml(rival.name)}</th><td>${rival.wins}</td><td>${rival.losses}</td></tr>`).join('')}</tbody></table></details>` : ''}
+        </section>`;
+      }).join('');
     }
 
     function renderLobbyRanks() {
@@ -2245,9 +2743,24 @@ input:focus {
       return savedNick;
     }
 
-    function saveNickname(nick) {
+    function saveNickname(nick, status = document.getElementById('lobby-error')) {
       const clean = nick.trim().slice(0, 40);
-      if (!clean) return null;
+      if (!clean || /[\x00-\x1f\x7f]/.test(clean)) {
+        status.textContent = 'Введите имя капитана.';
+        status.hidden = false;
+        return null;
+      }
+      const previous = localStorage.getItem(STORAGE_NICK_KEY);
+      if (previous === clean) return clean;
+      const profile = getProfile();
+      const nextChange = captainProfile.nextNicknameChange(profile);
+      if (previous && Date.now() < nextChange) {
+        status.textContent = `Следующая смена имени доступна ${dateFormat.format(nextChange)}.`;
+        status.hidden = false;
+        return null;
+      }
+      profile.nicknameChanged = Date.now();
+      captainProfile.write(localStorage, profile);
       localStorage.setItem(STORAGE_NICK_KEY, clean);
       loadNickname();
       captainAudio.playCue('ink');
@@ -2339,11 +2852,40 @@ input:focus {
         }
       };
 
-      document.getElementById('btn-change-nick').onclick = () => {
-        captainAudio.playCue('ink');
-        document.getElementById('nick-setup-block').hidden = false;
-        document.getElementById('input-nickname').focus();
+      profileRank.innerHTML = RANKS.map(rank => `<option value="${rank.id}">${rank.name} · ${rank.size}×${rank.height ?? rank.size}</option>`).join('');
+      profileRank.onchange = renderProfile;
+      profileAvatarOptions.innerHTML = renderAvatarChoices();
+      profileAvatarOptions.onchange = event => {
+        const avatar = event.target.value;
+        if (!Object.hasOwn(captainProfile.avatars, avatar)) return;
+        const save = () => {
+          const profile = getProfile();
+          profile.avatar = avatar;
+          captainProfile.write(localStorage, profile);
+        };
+        if (navigator.locks) navigator.locks.request('captain-profile', save).catch(save);
+        else save();
       };
+      document.getElementById('btn-profile').onclick = () => {
+        captainAudio.playCue('ink');
+        profileRank.value = selectedRankId;
+        renderProfile();
+        profileDialog.showModal();
+      };
+      document.getElementById('btn-rewards').onclick = () => {
+        rewardsTables.innerHTML = renderRewardsTables(rewardSettings);
+        rewardsStatus.textContent = '';
+        showRewardMode();
+        rewardsDialog.showModal();
+      };
+      rewardsMode.onchange = showRewardMode;
+      document.getElementById('rewards-form').onsubmit = saveRewardSettings;
+      document.getElementById('profile-nickname').onsubmit = event => {
+        event.preventDefault();
+        if (saveNickname(document.getElementById('profile-nick').value, document.getElementById('profile-nick-status'))) renderProfile();
+      };
+      document.getElementById('btn-refresh-rooms').onclick = refreshPublicRooms;
+      setInterval(() => { if (!document.hidden) refreshPublicRooms(); }, 5000);
 
       function enterRoom(create) {
         captainAudio.unlockAndPlayCurrent();
@@ -2382,6 +2924,9 @@ input:focus {
           roomCode,
           playerName: nick,
           rankId: selectedRankId,
+          publicRoom: create && document.getElementById('room-visibility').value === 'public',
+          profileId: profileIdentity(),
+          playerProfile: captainProfile.displayProfile(getProfile()),
           onState: (state) => currentGame?.applyRoomState(state),
           onStatus: (message, disconnected) => currentGame?.roomStatus(message, disconnected)
         });
@@ -2403,19 +2948,24 @@ input:focus {
       }
       document.getElementById('btn-create-room').onclick = () => enterRoom(true);
       document.getElementById('btn-join-room').onclick = () => enterRoom(false);
+      document.getElementById('public-room-list').onclick = event => {
+        const button = event.target.closest('[data-public-code]');
+        if (!button) return;
+        document.getElementById('input-room-code').value = button.dataset.publicCode;
+        enterRoom(false);
+      };
       document.getElementById('btn-practice').onclick = () => {
         captainAudio.unlockAndPlayCurrent();
         const playerName = document.getElementById('input-nickname').value.trim() || 'Капитан';
         cleanupSession();
         showScreen('screen-game');
         currentGame = new BattleshipGame({
-          roomCode: 'Практика', playerName, rankId: selectedRankId,
+          roomCode: 'Практика', playerName, rankId: selectedRankId, mode: 'bot',
           onExit: () => {
             cleanupSession();
             showScreen('screen-lobby');
           }
         });
-        currentGame.startPractice();
       };
 
       if ('serviceWorker' in navigator) {
