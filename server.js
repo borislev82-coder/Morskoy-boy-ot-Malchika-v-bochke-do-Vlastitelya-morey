@@ -53,7 +53,9 @@ const files = new Map([
   ['/rules.js', ['rules.js', 'text/javascript; charset=utf-8']],
   ['/music-library.js', ['music-library.js', 'text/javascript; charset=utf-8']],
   ['/room.js', ['room.js', 'text/javascript; charset=utf-8']],
+  ['/algebra-bank.js', ['algebra-bank.js', 'text/javascript; charset=utf-8']],
   ['/algebra.js', ['algebra.js', 'text/javascript; charset=utf-8']],
+  ['/algebra-visual.js', ['algebra-visual.js', 'text/javascript; charset=utf-8']],
   ['/profile.js', ['profile.js', 'text/javascript; charset=utf-8']],
   ['/assets/cabin.webp', ['assets/cabin.webp', 'image/webp']],
   ['/fleet-materials.js', ['fleet-materials.js', 'text/javascript; charset=utf-8']],
@@ -136,7 +138,7 @@ function reset(room) {
     player.fleet = null;
     player.challenge = null;
     player.challengeStep = 0;
-    player.previousFamily = null;
+    player.challengeDeck = null;
   }
 }
 
@@ -289,7 +291,8 @@ function roomRequest(input) {
     if (!room) {
       if (action === 'join') throw new RequestError(410, 'Комната закрыта или код неверный. Попросите хозяина создать комнату и прислать новую ссылку.');
       if (rooms.size >= roomLimit) throw new RequestError(503, 'Сервер заполнен. Попробуйте позже.');
-      const rank = RANKS.find(item => item.id === input.rankId);
+      const rankId = variant === 'algebra' ? algebra.RANK_ID : input.rankId;
+      const rank = RANKS.find(item => item.id === rankId);
       if (!rank) throw new RequestError(400, 'Выберите звание.');
       room = { code, rank, variant, players: [null, null], host: 0, public: input.publicRoom === true };
       reset(room);
@@ -348,9 +351,10 @@ function roomRequest(input) {
       }
       if (action === 'question') {
         if (room.variant !== 'algebra') throw new RequestError(400, 'В этой комнате играют по обычным правилам.');
+        self.challengeDeck ??= algebra.createDeck();
         self.challenge ??= {
           id: randomBytes(12).toString('hex'),
-          task: algebra.question(self.challengeStep, self.previousFamily)
+          task: algebra.question(self.challengeDeck, self.challengeStep)
         };
         return {
           state: snapshot(room, slot, now, input.cursor),
@@ -377,7 +381,6 @@ function roomRequest(input) {
       fire(room, slot, input.r, input.c);
       if (room.variant === 'algebra') {
         self.challengeStep++;
-        self.previousFamily = self.challenge.task.family;
         self.challenge = null;
       }
       break;

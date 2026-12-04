@@ -22,7 +22,9 @@
   <link rel="apple-touch-icon" href="./assets/icons/sea-boar-192.png" />
   <meta name="theme-color" content="#111c22" />
   <script src="./rules.js"></script>
+  <script src="./algebra-bank.js"></script>
   <script src="./algebra.js"></script>
+  <script src="./algebra-visual.js" defer></script>
   <script src="./room.js"></script>
   <script src="./profile.js"></script>
   <script src="./music-library.js"></script>
@@ -793,6 +795,24 @@ body {
 .algebra-progress .is-done { background: #82a89c; }
 .algebra-progress .is-current { background: #f2c984; }
 #algebra-prompt { margin: 0 0 13px; font-size: clamp(1rem, 2.6vw, 1.17rem); font-weight: 600; }
+#algebra-topic { margin: 0 0 4px; color: #d9c196; font-size: .86rem; }
+.algebra-figure { margin: 0 0 14px; padding: 8px; border: 1px solid #856e4a; border-radius: 9px; background: #102a33; }
+.algebra-figure figcaption { color: #f4e5bf; font-size: .88rem; line-height: 1.45; padding: 4px 7px; }
+.algebra-figure svg { display: block; width: 100%; max-height: 181px; }
+.diagram-outline, .diagram-line { fill: none; stroke: #b7dada; stroke-width: 2; }
+.diagram-outline.fill { fill: #35717b; }
+.diagram-outline.guide, .diagram-line.guide { stroke: #9bb5bd; stroke-dasharray: 5 4; }
+.diagram-line.accent { stroke: #f8ce7a; stroke-width: 3; }
+.diagram-dot { fill: #fae0a6; }
+.diagram-vertex { fill: #214550; stroke: #f2c984; stroke-width: 2; }
+.diagram-bar { fill: #539fa1; stroke: #102a33; stroke-width: 2; }
+.diagram-label { fill: #fff2d1; font: 600 19px system-ui, sans-serif; }
+.algebra-table-scroll { overflow-x: auto; }
+.algebra-figure table { width: 100%; border-collapse: collapse; font-size: .89rem; }
+.algebra-figure td, .algebra-figure th { padding: 6px 8px; border-bottom: 1px solid #54899370; text-align: center; }
+.algebra-figure th:first-child { text-align: left; }
+.algebra-figure thead th { color: #f9d28e; }
+#algebra-fixed-board { margin: 3px 0 12px; color: var(--accent); font-weight: 600; }
 #algebra-options { display: grid; gap: 8px; }
 #algebra-options label {
   display: grid;
@@ -956,6 +976,7 @@ body {
       <div class="lobby-section">
         <label class="section-label">Звание и размер акватории</label>
         <div id="lobby-rank-grid" class="rank-grid"></div>
+        <p id="algebra-fixed-board" hidden>Поле 10×10 · флот Боцмана</p>
         <button id="btn-practice" class="btn btn-primary btn-wide" type="button">Практика с ботом</button>
       </div>
 
@@ -986,7 +1007,7 @@ body {
     <h2 id="algebra-intro-title">Алгебраический морской бой</h2>
     <p>На морской карте штурман пользуется циркулем-измерителем: берёт им расстояние между двумя точками и сверяет его со шкалой карты.</p>
     <p>Решите одну задачу перед выстрелом. В цикле три задачи с выбором ответа и две с вводом числа. При ошибке ход сразу переходит сопернику.</p>
-    <p>Задачи по окружности, треугольникам и построениям циркулем и линейкой.</p>
+    <p>Поле 10×10. В банке 100 задач с рисунками по окружностям, построениям, графам, вероятности и статистике.</p>
     <form method="dialog"><button class="btn btn-primary" type="submit">Закрыть</button></form>
   </dialog>
 
@@ -994,11 +1015,13 @@ body {
     <h2 id="algebra-question-title">Задача перед выстрелом</h2>
     <div class="algebra-meta"><span id="algebra-target"></span><span id="algebra-position"></span></div>
     <div id="algebra-progress" class="algebra-progress" aria-hidden="true" hidden><span></span><span></span><span></span><span></span><span></span></div>
+    <p id="algebra-topic" hidden></p>
     <p id="algebra-prompt" aria-live="polite"></p>
+    <div id="algebra-diagram" hidden></div>
     <form id="algebra-form">
       <div id="algebra-options" role="group" aria-labelledby="algebra-prompt"></div>
       <input id="algebra-answer" type="text" inputmode="decimal" maxlength="40" autocomplete="off" aria-label="Числовой ответ" aria-describedby="algebra-hint" placeholder="Введите число" />
-      <p id="algebra-hint" class="algebra-hint" hidden>Например, 3,5.</p>
+      <p id="algebra-hint" class="algebra-hint" hidden>Можно ввести число, десятичную или обыкновенную дробь.</p>
       <p id="algebra-feedback" class="error-msg" role="status" hidden></p>
       <div class="algebra-actions">
         <button id="algebra-submit" type="submit" class="btn btn-primary">Проверить и выстрелить</button>
@@ -1637,7 +1660,8 @@ body {
       constructor({ roomCode, playerName, rankId, network, mode = 'pvp', variant = 'classic', onExit }) {
         this.roomCode = roomCode;
         this.playerName = playerName;
-        this.rank = RANKS.find((r) => r.id === rankId) || RANKS.find(r => r.id === 'matros');
+        this.rank = RANKS.find(r => r.id === (variant === 'algebra' ? captainAlgebra.RANK_ID : rankId)) ||
+          RANKS.find(r => r.id === 'matros');
         this.network = network;
         this.onExit = onExit || (() => {});
         this.root = document.getElementById('battleship-root');
@@ -1706,7 +1730,7 @@ body {
         this.closeQuestion();
         this.practiceStep = 0;
         this.practiceTask = null;
-        this.previousPracticeFamily = null;
+        this.practiceDeck = null;
         this.algebraNotice = '';
         this.wrongAnswers = [0, 0];
         this.battleView = null;
@@ -1743,6 +1767,7 @@ body {
       }
 
       _switchRank(nextRankId) {
+        if (this.variant === 'algebra') return;
         const nextRank = RANKS.find((r) => r.id === nextRankId);
         if (!nextRank || nextRank.id === this.rank.id) return;
         this.rank = nextRank;
@@ -2022,6 +2047,8 @@ body {
         this.questionRequest = request;
         const dialog = document.getElementById('algebra-question');
         const prompt = document.getElementById('algebra-prompt');
+        const topic = document.getElementById('algebra-topic');
+        const diagram = document.getElementById('algebra-diagram');
         const position = document.getElementById('algebra-position');
         const progress = document.getElementById('algebra-progress');
         const form = document.getElementById('algebra-form');
@@ -2038,7 +2065,7 @@ body {
 
         document.getElementById('algebra-target').textContent = 'Цель ' + getColLabels(this.size)[c] + (r + 1);
         position.textContent = '';
-        progress.hidden = true;
+        progress.hidden = topic.hidden = diagram.hidden = true;
         prompt.textContent = 'Подбираем задачу…';
         showFeedback('');
         form.onsubmit = event => event.preventDefault();
@@ -2054,7 +2081,8 @@ body {
 
         let task;
         if (this.mode === 'bot') {
-          this.practiceTask ??= captainAlgebra.question(this.practiceStep, this.previousPracticeFamily);
+          this.practiceDeck ??= captainAlgebra.createDeck();
+          this.practiceTask ??= captainAlgebra.question(this.practiceDeck, this.practiceStep);
           task = this.practiceTask;
         } else {
           const response = await this.network.update('question');
@@ -2073,6 +2101,10 @@ body {
           segment.classList.toggle('is-current', index === task.position);
         });
         prompt.textContent = task.prompt;
+        topic.textContent = task.topic;
+        topic.hidden = false;
+        window.renderAlgebraDiagram(diagram, task.diagram);
+        diagram.hidden = false;
         options.hidden = !task.options;
         number.hidden = hint.hidden = Boolean(task.options);
         number.value = '';
@@ -2086,7 +2118,7 @@ body {
           label.append(radio, option);
           options.append(label);
         });
-        (task.options ? options.querySelector('input') : number).focus();
+        (task.options ? options.querySelector('input') : number).focus({ preventScroll: true });
 
         form.onsubmit = async event => {
           event.preventDefault();
@@ -2130,7 +2162,6 @@ body {
           }
           this.algebraNotice = '';
           this.practiceStep++;
-          this.previousPracticeFamily = task.family;
           this.practiceTask = null;
           captainAudio.playCue('shot');
           this._shootBot(r, c);
@@ -2449,7 +2480,7 @@ body {
           <div class="bs-shell">
             <div class="bs-topbar">
               <div>
-                <strong>⚓ ${this.variant === 'algebra' ? 'Алгебраический морской бой' : 'Морской Бой'}</strong><span class="bs-room-badge">v23.2</span>
+                <strong>⚓ ${this.variant === 'algebra' ? 'Алгебраический морской бой' : 'Морской Бой'}</strong><span class="bs-room-badge">v23.3</span>
                 <span class="bs-room-badge">Звание: <strong>${this.rank.name} (${sz}×${this.height})</strong></span>
                 <span class="bs-room-badge">Комната: <strong>${this.roomCode}</strong></span>
               </div>
@@ -2948,6 +2979,10 @@ body {
     function renderLobbyRanks() {
       const grid = document.getElementById('lobby-rank-grid');
       if (!grid) return;
+      const algebraMode = selectedVariant === 'algebra';
+      grid.hidden = algebraMode;
+      document.getElementById('algebra-fixed-board').hidden = !algebraMode;
+      if (algebraMode) return;
       grid.innerHTML = RANKS.map((r) => {
         const active = r.id === selectedRankId ? 'active' : '';
         return `

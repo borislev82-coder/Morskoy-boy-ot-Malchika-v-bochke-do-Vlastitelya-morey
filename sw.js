@@ -1,7 +1,8 @@
 const cachePrefix = 'captain-battleship:' + self.registration.scope + ':';
-const CACHE_NAME = cachePrefix + 'v23.2';
+const CACHE_NAME = cachePrefix + 'v23.3';
 const ASSETS = [
   './', './index.html', './rules.js', './music-library.js', './room.js', './profile.js', './algebra.js', './manifest.json',
+  './algebra-bank.js', './algebra-visual.js',
   './assets/cabin.webp',
   './assets/icons/sea-boar-32.png', './assets/icons/sea-boar-192.png', './assets/icons/sea-boar-512.png',
   './assets/icons/crew-portraits.webp', './assets/icons/fleet-17-portraits.webp', './assets/icons/fleet-18-portraits.webp',
