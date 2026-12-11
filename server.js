@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
 const algebra = require('./algebra');
+const special = require('./special');
 const { execFile } = require('node:child_process');
 const { version } = require('./package.json');
 const { tracks } = require('./music-library');
@@ -47,6 +48,8 @@ const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const codePattern = /^[A-Z0-9]{4,10}$/;
 const tokenPattern = /^[a-f0-9]{48}$/;
 const online = (player, now) => Boolean(player && now - player.seen < onlineMs);
+const retiredModes = new Set(['triton', 'convoy']);
+const variantOf = value => ['algebra', special.MODE].includes(value) ? value : 'classic';
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
@@ -57,6 +60,11 @@ const files = new Map([
   ['/algebra.js', ['algebra.js', 'text/javascript; charset=utf-8']],
   ['/algebra-visual.js', ['algebra-visual.js', 'text/javascript; charset=utf-8']],
   ['/profile.js', ['profile.js', 'text/javascript; charset=utf-8']],
+  ['/special.js', ['special.js', 'text/javascript; charset=utf-8']],
+  ['/special-view.js', ['special-view.js', 'text/javascript; charset=utf-8']],
+  ['/special-boar.js', ['special-boar.js', 'text/javascript; charset=utf-8']],
+  ['/special.css', ['special.css', 'text/css; charset=utf-8']],
+  ['/assets/special/boar-mesh.js', ['assets/special/boar-mesh.js', 'text/javascript; charset=utf-8']],
   ['/assets/cabin.webp', ['assets/cabin.webp', 'image/webp']],
   ['/fleet-materials.js', ['fleet-materials.js', 'text/javascript; charset=utf-8']],
   ['/scene3d.js', ['scene3d.js', 'text/javascript; charset=utf-8']],
@@ -132,6 +140,10 @@ function reset(room) {
   room.turn = room.host;
   room.winner = null;
   room.shots = [];
+  if (room.variant === special.MODE) {
+    room.special = null;
+    room.specialNames = null;
+  }
   if (room.variant === 'algebra') room.wrongAnswers = [0, 0];
   for (const player of room.players) {
     if (!player) continue;
@@ -142,15 +154,25 @@ function reset(room) {
   }
 }
 
+function afterDeparture(room, departed) {
+  if (!room.players.some(Boolean)) {
+    rooms.delete(room.code);
+  } else if (room.variant === special.MODE && room.phase !== 'setup') {
+    special.withdraw(room.special, departed);
+    if (room.special.over) room.phase = 'gameover';
+  } else {
+    reset(room);
+  }
+}
+
 function prune(code, room, now) {
-  let departed = false;
-  room.players = room.players.map(player => {
-    if (!player || now - player.seen < retainMs) return player;
-    departed = true;
-    return null;
-  });
-  if (!room.players.some(Boolean)) rooms.delete(code);
-  else if (departed) reset(room);
+  const departed = [];
+  for (const [slot, player] of room.players.entries()) {
+    if (!player || now - player.seen < retainMs) continue;
+    room.players[slot] = null;
+    departed.push(slot);
+  }
+  if (departed.length || !room.players.some(Boolean)) afterDeparture(room, departed);
 }
 
 setInterval(() => {
@@ -236,7 +258,66 @@ function fire(room, slot, r, c) {
   room.shots.push({ slot, r, c, outcome, ...(water?.length ? { water } : {}) });
 }
 
+function specialSnapshot(room, slot, now, cursor) {
+  const game = room.special;
+  const shotCount = game?.revision ?? 0;
+  const includeGrid = cursor?.round !== room.round || cursor?.phase !== room.phase || cursor?.shots !== shotCount;
+  return {
+    slot, code: room.code, rankId: room.rank.id, round: room.round, phase: room.phase, shotCount,
+    ready: Boolean(room.players[slot].fleet),
+    myTurn: room.phase === 'battle' && game.turn === slot,
+    battle: game && special.view(game, slot, includeGrid),
+    players: room.players.map((player, id) => ({
+      name: player?.name ?? room.specialNames?.[id] ?? null,
+      profile: player?.profile ?? null,
+      ready: Boolean(player?.fleet),
+      online: online(player, now)
+    }))
+  };
+}
+
+function specialAction(room, slot, input, now) {
+  const self = room.players[slot];
+  switch (input.action) {
+    case 'state':
+      if (input.playerProfile !== undefined) self.profile = normalizeDisplayProfile(input.playerProfile);
+      break;
+    case 'ready':
+      if (room.phase !== 'setup' || self.fleet) throw new RequestError(409, 'Флот уже принят.');
+      try {
+        self.fleet = special.validate(room.chart, slot, input.placements);
+      } catch (error) {
+        throw new RequestError(422, error.message);
+      }
+      if (room.players.every(player => player?.fleet)) {
+        room.special = special.create(room.chart, room.players.map(player => player.fleet), room.host);
+        room.specialNames = room.players.map(player => player.name);
+        room.phase = 'battle';
+      }
+      break;
+    case 'specialFire':
+      if (room.phase !== 'battle' || room.special.turn !== slot || input.turn !== room.special.revision) {
+        throw new RequestError(409, 'Дождитесь своего хода и обновления поля.');
+      }
+      try {
+        special.fire(room.special, slot, input.r, input.c);
+      } catch (error) {
+        throw new RequestError(422, error.message);
+      }
+      if (room.special.over) room.phase = 'gameover';
+      break;
+    case 'rematch':
+      if (room.phase !== 'gameover') throw new RequestError(409, 'Реванш доступен после партии.');
+      reset(room);
+      break;
+    default:
+      throw new RequestError(400, 'Неизвестное действие.');
+  }
+  return { state: specialSnapshot(room, slot, now, input.cursor) };
+}
+
 function snapshot(room, slot, now, cursor) {
+  if (room.variant === special.MODE) return specialSnapshot(room, slot, now, cursor);
   const self = room.players[slot];
   const peer = room.players[1 - slot];
   const offset = cursor?.round === room.round && Number.isSafeInteger(cursor.shots)
@@ -277,7 +358,8 @@ function roomRequest(input) {
   room = rooms.get(code);
 
   if (action === 'create' || action === 'join') {
-    const variant = input.variant === 'algebra' ? 'algebra' : 'classic';
+    if (retiredModes.has(input.variant)) throw new RequestError(410, 'Эта игра закрыта. Выберите доступный режим.');
+    const variant = variantOf(input.variant);
     if (variant === 'algebra' && !algebra.isOpen(now)) {
       throw new RequestError(403, algebra.UNAVAILABLE_MESSAGE);
     }
@@ -292,15 +374,18 @@ function roomRequest(input) {
       if (action === 'join') throw new RequestError(410, 'Комната закрыта или код неверный. Попросите хозяина создать комнату и прислать новую ссылку.');
       if (rooms.size >= roomLimit) throw new RequestError(503, 'Сервер заполнен. Попробуйте позже.');
       const rankId = variant === 'algebra' ? algebra.RANK_ID : input.rankId;
-      const rank = RANKS.find(item => item.id === rankId);
+      const rank = variant === special.MODE ? special.scenario(rankId) : RANKS.find(item => item.id === rankId);
       if (!rank) throw new RequestError(400, 'Выберите звание.');
-      room = { code, rank, variant, players: [null, null], host: 0, public: input.publicRoom === true };
+      room = { code, rank, variant, players: Array(rank.players ?? 2).fill(null), host: 0, public: input.publicRoom === true };
+      if (variant === special.MODE) room.chart = special.layout(rank);
       reset(room);
       rooms.set(code, room);
     }
     if (room.variant !== variant) throw new RequestError(409, 'Эта комната открыта в другом режиме. Откройте приглашение или выберите нужный режим в меню.');
     const slot = room.players.indexOf(null);
-    if (slot === -1) throw new RequestError(409, 'В комнате уже два капитана. Проверьте код или создайте другую комнату.');
+    if (slot === -1 || (room.variant === special.MODE && room.phase !== 'setup')) {
+      throw new RequestError(409, 'В комнате нет свободных мест. Проверьте код или создайте другую комнату.');
+    }
     const sessionToken = randomBytes(24).toString('hex');
     const profileId = typeof input.profileId === 'string' &&
       /^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.test(input.profileId) ? input.profileId : null;
@@ -318,8 +403,7 @@ function roomRequest(input) {
 
   if (action === 'leave') {
     room.players[slot] = null;
-    if (peer) reset(room);
-    else rooms.delete(code);
+    afterDeparture(room, [slot]);
     return {};
   }
 
@@ -331,6 +415,7 @@ function roomRequest(input) {
   if (action !== 'state' && round !== room.round) {
     throw new RequestError(409, 'Партия уже изменилась. Состояние комнаты обновляется.');
   }
+  if (room.variant === special.MODE) return specialAction(room, slot, input, now);
   switch (action) {
     case 'state':
       if (input.playerProfile !== undefined) self.profile = normalizeDisplayProfile(input.playerProfile);
@@ -492,8 +577,10 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
       return;
     }
     if (pathname === '/api/rooms' && req.method === 'GET') {
-      const variant = new URLSearchParams(queryIndex < 0 ? '' : req.url.slice(queryIndex + 1)).get('mode') === 'algebra'
-        ? 'algebra' : 'classic';
+      const query = queryIndex < 0 ? '' : req.url.slice(queryIndex + 1);
+      const requestedMode = new URLSearchParams(query).get('mode');
+      if (retiredModes.has(requestedMode)) throw new RequestError(410, 'Эта игра закрыта. Выберите доступный режим.');
+      const variant = variantOf(requestedMode);
       const now = Date.now();
       if (variant === 'algebra' && (!algebra.isOpen(now) || !validAlgebraKey(req.headers['x-algebra-key']))) {
         json(res, 200, { rooms: [] });
@@ -504,8 +591,10 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
         if (!room.public || room.variant !== variant) continue;
         prune(code, room, now);
         const host = room.players[room.host];
-        if (room.phase === 'setup' && online(host, now) && room.players.filter(Boolean).length === 1) {
-          available.push({ code, rankId: room.rank.id, host: host.name });
+        const seats = room.players.length;
+        const occupied = room.players.filter(Boolean).length;
+        if (room.phase === 'setup' && online(host, now) && occupied < seats) {
+          available.push({ code, rankId: room.rank.id, host: host.name, seats, occupied });
         }
       }
       json(res, 200, { rooms: available });

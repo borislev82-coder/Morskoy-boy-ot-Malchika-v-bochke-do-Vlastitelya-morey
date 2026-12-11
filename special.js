@@ -1,0 +1,296 @@
+'use strict';
+
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./rules'));
+  else root.captainSpecial = factory(root.battleshipRules);
+})(globalThis, function (rules) {
+  const MODE = 'special';
+  const SIZES = [10, 20, 40, 50, 100];
+  const FORMATS = {
+    '3-free': { label: '3×3 · каждый сам за себя', players: 3, teams: [0, 1, 2], cycle: [0, 1, 2] },
+    '3-team': { label: '3×3 · два против одного', players: 3, teams: [0, 1, 1], cycle: [0, 1, 0, 2] },
+    '4-free': { label: '4×4 · каждый сам за себя', players: 4, teams: [0, 1, 2, 3], cycle: [0, 1, 2, 3] },
+    '4-team': { label: '4×4 · два на два', players: 4, teams: [0, 1, 0, 1], cycle: [0, 1, 2, 3] }
+  };
+  const ROTATIONS = new Map();
+  const layouts = new Map();
+  const offsets = (shape, rotation) => ROTATIONS.get(shape)[rotation];
+  for (const [shape, tpl] of Object.entries(rules.SHAPE_TEMPLATES)) {
+    ROTATIONS.set(shape, [0, 1, 2, 3].map(turn => rules.rotateOffsets(tpl.cells, turn)));
+  }
+
+  function scenario(id) {
+    if (typeof id !== 'string') return null;
+    const match = /^(3-free|3-team|4-free|4-team)-(10|20|40|50|100)$/.exec(id);
+    if (!match) return null;
+    const [, formatId, rawSize] = match;
+    const size = Number(rawSize);
+    const format = FORMATS[formatId];
+    return { id, formatId, size, name: format.label, ...format };
+  }
+
+  function fleetForArea(area) {
+    const budget = Math.max(4, Math.round(area * 0.195));
+    if (area <= 36) return [2, ...(budget >= 6 ? [2] : []), ...Array(budget >= 6 ? budget - 4 : budget - 2).fill(17)]
+      .map(id => 'v8_' + id);
+    const weights = [
+      [24, 460, 0.07], [12, 150, 0.09], [7, 100, 0.09], [6, 65, 0.12],
+      [5, 45, 0.13], [3, 37, 0.12], [4, 37, 0.10], [2, 37, 0.18]
+    ];
+    const ships = [];
+    let remaining = budget;
+    for (const [id, threshold, weight] of weights) {
+      if (area < threshold) continue;
+      const shape = 'v8_' + id;
+      const decks = rules.SHAPE_TEMPLATES[shape].cells.length;
+      const count = Math.floor(budget * weight / decks);
+      remaining -= decks * count;
+      ships.push(...Array(count).fill(shape));
+    }
+    ships.push(...Array(remaining).fill('v8_17'));
+    return ships.sort((a, b) => offsets(b, 0).length - offsets(a, 0).length);
+  }
+
+  function layout(config) {
+    if (layouts.has(config.id)) return layouts.get(config.id);
+    const { size, formatId, players } = config;
+    const midpoint = size / 2;
+    const third = Math.floor(size / 3);
+    const spare = size - 3 * third;
+    const centerColumn = Math.floor((size - spare) / 2);
+    const owner = new Int8Array(size * size);
+    const cells = Array.from({ length: players }, () => []);
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        let slot;
+        if (formatId === '3-free') {
+          const reserve = c >= centerColumn && c < centerColumn + spare;
+          slot = reserve ? -1 : Math.floor((c - (c >= centerColumn + spare ? spare : 0)) / third);
+        } else if (formatId === '3-team') {
+          const reserve = Math.abs(r + 0.5 - midpoint) < 1 && Math.abs(c + 0.5 - midpoint) < 1;
+          slot = reserve ? -1 : c < midpoint ? 0 : r < midpoint ? 1 : 2;
+        } else {
+          slot = (r < midpoint ? 0 : 2) + (c < midpoint ? 0 : 1);
+        }
+        const at = r * size + c;
+        owner[at] = slot;
+        if (slot >= 0) cells[slot].push(at);
+      }
+    }
+    const boar = players === 3 ? {
+      r: midpoint - 1, c: formatId === '3-free' ? centerColumn : midpoint - 1,
+      width: spare, carrier: spare === 2 ? 'dinghy' : 'barrel'
+    } : null;
+    const base = fleetForArea(cells.at(-1).length);
+    const fleets = cells.map((_, slot) =>
+      formatId === '3-team' && slot === 0 ? base.flatMap(shape => [shape, shape]) : [...base]);
+    const chart = { ...config, owner, cells, fleets, boar };
+    layouts.set(config.id, chart);
+    return chart;
+  }
+
+  function index(chart, r, c) {
+    return Number.isInteger(r) && Number.isInteger(c) && r >= 0 && c >= 0 && r < chart.size && c < chart.size
+      ? r * chart.size + c : -1;
+  }
+
+  function footprint(chart, shape, rotation, anchor) {
+    const r = Math.floor(anchor / chart.size);
+    const c = anchor % chart.size;
+    return offsets(shape, rotation).map(([dr, dc]) => index(chart, r + dr, c + dc));
+  }
+
+  function available(chart, slot, occupied, cells) {
+    const n = chart.size;
+    return cells.every(at => {
+      if (chart.owner[at] !== slot) return false;
+      const row = Math.floor(at / n);
+      const col = at % n;
+      for (let r = Math.max(0, row - 1); r <= Math.min(n - 1, row + 1); r++) {
+        for (let c = Math.max(0, col - 1); c <= Math.min(n - 1, col + 1); c++) {
+          if (occupied[r * n + c]) return false;
+        }
+      }
+      return true;
+    });
+  }
+
+  function occupiedGrid(chart, placements) {
+    const grid = new Uint16Array(chart.owner.length);
+    placements.forEach((cells, id) => {
+      for (const at of cells ?? []) grid[at] = id + 1;
+    });
+    return grid;
+  }
+
+  function shapeMatches(chart, shape, cells) {
+    const n = chart.size;
+    const top = Math.min(...cells.map(at => Math.floor(at / n)));
+    const left = Math.min(...cells.map(at => at % n));
+    const relative = new Set(cells.map(at => at - top * n - left));
+    return relative.size === cells.length &&
+      ROTATIONS.get(shape).some(points => points.every(([r, c]) => relative.has(r * n + c)));
+  }
+
+  function validate(chart, slot, placements) {
+    const spec = chart.fleets[slot];
+    const fail = () => new Error('Расставьте весь флот в своей акватории. Корабли не должны касаться соседних.');
+    if (!Array.isArray(placements) || placements.length !== spec.length) throw fail();
+    const occupied = new Uint16Array(chart.owner.length);
+    const ships = spec.map((shape, id) => {
+      const cells = placements[id];
+      if (!Array.isArray(cells) || cells.length !== offsets(shape, 0).length ||
+          cells.some(at => !Number.isInteger(at)) || !available(chart, slot, occupied, cells) ||
+          !shapeMatches(chart, shape, cells)) throw fail();
+      for (const at of cells) occupied[at] = id + 1;
+      return { cells: cells.slice(), remaining: cells.length };
+    });
+    return { occupied, ships, afloat: ships.length, withdrawn: false };
+  }
+
+  function autoPlace(chart, slot, fixed, random = Math.random) {
+    const spec = chart.fleets[slot];
+    const anchors = chart.cells[slot];
+    const initial = fixed ?? new Array(spec.length).fill(null);
+    const occupied = occupiedGrid(chart, initial);
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const draft = initial.slice();
+      const grid = occupied.slice();
+      for (const [id, shape] of spec.entries()) {
+        if (draft[id]) continue;
+        const start = Math.floor(random() * anchors.length);
+        const offset = Math.floor(random() * 4);
+        const stride = [1, -1][Math.floor(random() * 2)];
+        for (let i = 0; i < anchors.length + 80 && !draft[id]; i++) {
+          const anchor = i < 80 ? anchors[Math.floor(random() * anchors.length)] :
+            anchors[(start + stride * (i - 80) + anchors.length) % anchors.length];
+          for (let turn = 0; turn < 4; turn++) {
+            const cells = footprint(chart, shape, (offset + turn) % 4, anchor);
+            if (!available(chart, slot, grid, cells)) continue;
+            draft[id] = cells;
+            for (const at of cells) grid[at] = id + 1;
+            break;
+          }
+        }
+        if (!draft[id]) break;
+      }
+      if (draft.every(Boolean)) return draft;
+    }
+    return null;
+  }
+
+  const allied = (chart, slot, other) => chart.teams[slot] === chart.teams[other];
+  const active = (fleet) => fleet.afloat > 0 && !fleet.withdrawn;
+
+  function create(chart, fleets, first = 0) {
+    return { chart, fleets, cursor: chart.cycle.indexOf(first), turn: first, winner: null, over: false,
+      revision: 0, marks: new Uint8Array(chart.owner.length), last: null, cache: new Map() };
+  }
+
+  function checkFinish(state) {
+    const remaining = new Set(state.chart.teams.filter((_, slot) => active(state.fleets[slot])));
+    if (remaining.size > 1) return false;
+    state.winner = remaining.values().next().value ?? null;
+    state.over = true;
+    state.turn = null;
+    return true;
+  }
+
+  function nextTurn(state) {
+    do {
+      state.cursor = (state.cursor + 1) % state.chart.cycle.length;
+      state.turn = state.chart.cycle[state.cursor];
+    } while (!active(state.fleets[state.turn]));
+  }
+
+  function commit(state, event) {
+    state.revision++;
+    state.last = { ...event, revision: state.revision };
+    state.cache.clear();
+    return state.last;
+  }
+
+  function fire(state, slot, r, c) {
+    if (state.over || state.turn !== slot) throw new Error('Сейчас ход другого игрока.');
+    const { chart, marks } = state;
+    const at = index(chart, r, c);
+    const owner = chart.owner[at];
+    if (owner === -1) throw new Error('Морской Хряк и нейтральная зона защищены.');
+    if (owner === undefined || allied(chart, slot, owner) || !active(state.fleets[owner]) || marks[at]) {
+      throw new Error('Выберите необстрелянную клетку соперника.');
+    }
+    const fleet = state.fleets[owner];
+    const ship = fleet.ships[fleet.occupied[at] - 1];
+    let outcome = 'miss';
+    if (!ship) {
+      marks[at] = 2;
+      nextTurn(state);
+    } else if (--ship.remaining) {
+      marks[at] = 3;
+      outcome = 'hit';
+    } else {
+      fleet.afloat--;
+      outcome = 'sunk';
+      for (const cell of ship.cells) {
+        marks[cell] = 4;
+        const y = Math.floor(cell / chart.size);
+        const x = cell % chart.size;
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const near = index(chart, y + dr, x + dc);
+            if (chart.owner[near] === owner && !marks[near] && !fleet.occupied[near]) marks[near] = 5;
+          }
+        }
+      }
+      checkFinish(state);
+    }
+    return commit(state, { kind: 'shot', slot, owner, r, c, outcome, eliminated: !active(fleet) });
+  }
+
+  function withdraw(state, slots) {
+    if (state.over) return;
+    const departures = slots.filter(slot => !state.fleets[slot].withdrawn);
+    if (!departures.length) return;
+    for (const slot of departures) state.fleets[slot].withdrawn = true;
+    if (!checkFinish(state) && departures.includes(state.turn)) nextTurn(state);
+    commit(state, { kind: 'departure', slots: departures });
+  }
+
+  function view(state, slot, includeGrid = true) {
+    let grid = null;
+    if (includeGrid) {
+      grid = state.cache.get(slot);
+      if (!grid) {
+        const { chart, marks } = state;
+        grid = marks.map((mark, at) => {
+          const owner = chart.owner[at];
+          if (owner < 0) return 6;
+          return mark || Number(allied(chart, slot, owner) && Boolean(state.fleets[owner].occupied[at]));
+        }).join('');
+        state.cache.set(slot, grid);
+      }
+    }
+    return { revision: state.revision, turn: state.turn, winner: state.winner, last: state.last, grid,
+      afloat: state.fleets.map(fleet => active(fleet) ? fleet.afloat : 0) };
+  }
+
+  function botCell(state, slot, random = Math.random) {
+    const { chart, marks, fleets } = state;
+    let best = null;
+    for (const [owner, cells] of chart.cells.entries()) {
+      if (allied(chart, slot, owner) || !active(fleets[owner])) continue;
+      for (const at of cells) {
+        if (marks[at]) continue;
+        const r = Math.floor(at / chart.size);
+        const c = at % chart.size;
+        const neighboring = [index(chart, r - 1, c), index(chart, r + 1, c), index(chart, r, c - 1), index(chart, r, c + 1)];
+        const score = random() + 3 * neighboring.filter(cell => chart.owner[cell] === owner && marks[cell] === 3).length;
+        if (!best || score > best.score) best = { r, c, score };
+      }
+    }
+    return best;
+  }
+
+  return { MODE, SIZES, FORMATS, scenario, layout, index, occupiedGrid, footprint, offsets, available, validate,
+    autoPlace, allied, create, fire, withdraw, view, botCell };
+});

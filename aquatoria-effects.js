@@ -225,6 +225,43 @@
   }
 
 
+  function paintCannon(ctx, project, x, y, elapsed, unit, { hit = false, heavy = false, seed = 0 } = {}) {
+    const time = elapsed / shotDuration;
+    if (time < 0 || time >= 2.5) return;
+    if (time >= .60) {
+      if (time < 1.36) splash(ctx, project, x, y, (time - .60) / .76, unit, hit);
+      if (hit) impactBurst(ctx, project, x, y, clamp((time - .60) / 1.90), unit, heavy, seed);
+      return;
+    }
+    const p = project(x, y, 0);
+    const radius = unit * .72;
+    const target = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, radius);
+    target.addColorStop(0, 'rgba(210,70,53,' + (.32 * (1 - time)) + ')');
+    target.addColorStop(1, 'rgba(210,70,53,0)');
+    ctx.fillStyle = target;
+    ctx.fillRect(p.x - radius, p.y - radius, 2 * radius, 2 * radius);
+    const flight = clamp((time - .10) / .50);
+    if (!flight) return;
+    const trajectory = u => project(x - (1 - u) * 3.9, y + (1 - u) * 2.8, (1 - u) * .5 + 1.6 * 4 * u * (1 - u));
+    const center = trajectory(flight);
+    const tail = trajectory(Math.max(0, flight - .10));
+    ctx.strokeStyle = 'rgba(189,183,167,.35)';
+    ctx.lineWidth = Math.max(1.2, unit * .085);
+    ctx.beginPath();
+    ctx.moveTo(tail.x, tail.y);
+    ctx.lineTo(center.x, center.y);
+    ctx.stroke();
+    const ball = Math.max(2.2, unit * .12);
+    const metal = ctx.createRadialGradient(center.x - ball * .28, center.y - ball * .32, 0, center.x, center.y, ball);
+    metal.addColorStop(0, '#adada0');
+    metal.addColorStop(.37, '#414743');
+    metal.addColorStop(1, '#10191d');
+    ctx.fillStyle = metal;
+    ctx.beginPath();
+    ctx.arc(center.x, center.y, ball, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   window.aquatoriaEffects = {
     paint(element, ctx, { camera, renderer, game, side, now }) {
       const project = (x,y,z) => renderer.project(x,y,z,camera);
@@ -234,47 +271,11 @@
         { shot:effects, reveal:game.fogReveals },now,camera.scale);
       paintDamage(ctx,project,game,side,now);
       for (const [key,start] of game.visualHits[side]) {
-        const time=(now-start)/shotDuration;
-        if (time < 0 || time >= 2.5) continue;
+        if (now < start || now - start >= shotDuration * 2.5) continue;
         const x=key%game.size+.5;
         const y=Math.floor(key/game.size)+.5;
-        const p=project(x,y,0);
-        const unit=camera.scale;
-        if (time < .60) {
-          const radius=unit*.72;
-          const target=ctx.createRadialGradient(p.x,p.y,1,p.x,p.y,radius);
-          target.addColorStop(0,'rgba(210,70,53,'+(.32*(1-time))+')');
-          target.addColorStop(1,'rgba(210,70,53,0)');
-          ctx.fillStyle=target;
-          ctx.fillRect(p.x-radius,p.y-radius,2*radius,2*radius);
-          const flight=clamp((time-.10)/.50);
-          if (flight > 0) {
-            const trajectory=(u)=>project(x-(1-u)*3.9,y+(1-u)*2.8,(1-u)*.5+1.6*4*u*(1-u));
-            const center=trajectory(flight);
-            const tail=trajectory(Math.max(0,flight-.10));
-            ctx.strokeStyle='rgba(189,183,167,.35)';
-            ctx.lineWidth=Math.max(1.2,unit*.085);
-            ctx.beginPath();
-            ctx.moveTo(tail.x,tail.y);
-            ctx.lineTo(center.x,center.y);
-            ctx.stroke();
-            const ball=Math.max(2.2,unit*.12);
-            const metal=ctx.createRadialGradient(center.x-ball*.28,center.y-ball*.32,0,center.x,center.y,ball);
-            metal.addColorStop(0,'#adada0');
-            metal.addColorStop(.37,'#414743');
-            metal.addColorStop(1,'#10191d');
-            ctx.fillStyle=metal;
-            ctx.beginPath();
-            ctx.arc(center.x,center.y,ball,0,Math.PI*2);
-            ctx.fill();
-          }
-        } else {
-                    const grid=enemy?game.enemyGrid:game.myGrid;
-          const cell=grid[Math.floor(y)][Math.floor(x)];
-          const hit=cell===3||cell===4;
-          if(time<1.36) splash(ctx,project,x,y,(time-.60)/.76,unit,hit);
-          if(hit) impactBurst(ctx,project,x,y,clamp((time-.60)/1.90),unit,cell===4,key);
-        }
+        const cell=(enemy ? game.enemyGrid : game.myGrid)[Math.floor(y)][Math.floor(x)];
+        paintCannon(ctx, project, x, y, now - start, camera.scale, { hit: cell === 3 || cell === 4, heavy: cell === 4, seed: key });
       }
     }
   };

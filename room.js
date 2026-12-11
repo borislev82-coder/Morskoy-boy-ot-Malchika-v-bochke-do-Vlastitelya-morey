@@ -61,7 +61,8 @@ class RoomNetwork {
     if (local && !this.inviteBase) return null;
     const url = new URL(this.inviteBase || ".", page);
     url.searchParams.set("room", this.roomCode);
-    if (this.variant === 'algebra') url.searchParams.set('mode', 'algebra');
+    if (['algebra', 'special'].includes(this.variant)) url.searchParams.set('mode', this.variant);
+    if (this.variant === 'special') url.searchParams.set('scenario', this.rankId);
     return url.href;
   }
 
@@ -69,6 +70,7 @@ class RoomNetwork {
     this.connected = true;
     this.statusText = null;
     this.round = state.round;
+    if (this.variant === 'special') this.rankId = state.rankId;
     this.phase = state.phase;
     this.shots = state.shotCount;
     this.onState(state);
@@ -86,16 +88,23 @@ class RoomNetwork {
     if (action !== 'state' && this.poll) {
       const round = this.round;
       this.actionPending = true;
-      await this.poll;
-      this.actionPending = false;
+      try {
+        await this.poll;
+      } finally {
+        this.actionPending = false;
+      }
       if (this.closed || !this.token || round !== this.round) return;
     }
     if (this.busy) return;
+    const request = this.performUpdate(action, data);
+    if (action === 'state') this.poll = request;
+    return request;
+  }
+
+  async performUpdate(action, data) {
     this.busy = true;
     try {
-      const request = this.request(action, data);
-      if (action === 'state') this.poll = request.catch(() => {});
-      const result = await request;
+      const result = await this.request(action, data);
       if (this.closed) return;
       this.accept(result.state);
       return result;

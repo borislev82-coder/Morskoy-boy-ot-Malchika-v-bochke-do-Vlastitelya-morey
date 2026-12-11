@@ -13,7 +13,10 @@
       const params = new URLSearchParams(location.search);
       const room = params.get('room')?.trim().toUpperCase();
       if (room && /^[A-Z0-9]{4,10}$/.test(room)) destination.searchParams.set('room', room);
-      if (params.get('mode') === 'algebra') destination.searchParams.set('mode', 'algebra');
+      if (['algebra', 'special', 'convoy', 'triton'].includes(params.get('mode'))) destination.searchParams.set('mode', params.get('mode'));
+      if (params.get('mode') === 'special' && params.has('scenario')) {
+        destination.searchParams.set('scenario', params.get('scenario'));
+      }
       location.replace(destination.href);
     })();
   </script>
@@ -22,6 +25,11 @@
   <link rel="apple-touch-icon" href="./assets/icons/sea-boar-192.png" />
   <meta name="theme-color" content="#111c22" />
   <script src="./rules.js"></script>
+  <script src="./special.js" defer></script>
+  <script src="./assets/special/boar-mesh.js" defer></script>
+  <script src="./special-boar.js" defer></script>
+  <script src="./special-view.js" defer></script>
+  <link rel="stylesheet" href="./special.css" />
   <script src="./algebra-bank.js"></script>
   <script src="./algebra.js"></script>
   <script src="./algebra-visual.js" defer></script>
@@ -952,6 +960,7 @@ body {
           <p>Сетевые комнаты и дуэли с ботом на полях от 2×1 до 100×100</p>
         </div>
       </div>
+      <p id="retired-mode-notice" role="status" hidden>Эта игра закрыта. Выберите доступный режим.</p>
       <p id="algebra-schedule-notice" role="status" hidden></p>
     </section>
 
@@ -974,14 +983,20 @@ body {
       </div>
 
       <div class="lobby-section">
-        <label class="section-label">Звание и размер акватории</label>
+        <span id="lobby-board-label" class="section-label">Звание и размер акватории</span>
         <div id="lobby-rank-grid" class="rank-grid"></div>
         <p id="algebra-fixed-board" hidden>Поле 10×10 · флот Боцмана</p>
+        <details id="special-ranks" class="special-picker" hidden>
+          <summary>Специальные</summary>
+          <div id="special-formats" class="special-options" aria-label="Формат партии"></div>
+          <div id="special-sizes" class="special-options" aria-label="Размер всей акватории" hidden></div>
+          <p id="special-level-info" hidden></p>
+        </details>
         <button id="btn-practice" class="btn btn-primary btn-wide" type="button">Практика с ботом</button>
       </div>
 
       <div class="lobby-section">
-        <label class="section-label" for="input-room-code">Код комнаты (для игры вдвоём с разных устройств)</label>
+        <label id="lobby-room-label" class="section-label" for="input-room-code">Код комнаты (для игры вдвоём с разных устройств)</label>
         <div class="form-row">
           <input id="input-room-code" type="text" maxlength="10" placeholder="Введите общий код" />
           <button id="btn-create-room" class="btn btn-secondary" type="button">Создать комнату</button>
@@ -1492,6 +1507,11 @@ body {
           } else if (cueName === 'shot') {
             this._playWarmTone(145, { duration: 0.28, attack: 0.015, release: 0.18, type: 'sine', cutoff: 450, volume: 0.065, slideTo: 52 });
             this._playWaveNoise(0.3, 0.025);
+          } else if (cueName === 'lightning' || cueName === 'thunder') {
+            const heavy = cueName === 'thunder';
+            this._playWarmTone(heavy ? 109 : 171, { duration: heavy ? 0.53 : 0.31,
+              attack: 0.008, release: 0.25, type: 'triangle', cutoff: 940, volume: 0.072, slideTo: 34 });
+            this._playWaveNoise(heavy ? 0.60 : 0.34, heavy ? 0.051 : 0.028);
           } else if (cueName === 'hit') {
             this._playWarmTone(115, { duration: 0.34, attack: 0.015, release: 0.22, type: 'triangle', cutoff: 520, volume: 0.065, slideTo: 45 });
             setTimeout(() => {
@@ -2480,7 +2500,7 @@ body {
           <div class="bs-shell">
             <div class="bs-topbar">
               <div>
-                <strong>⚓ ${this.variant === 'algebra' ? 'Алгебраический морской бой' : 'Морской Бой'}</strong><span class="bs-room-badge">v23.3.1</span>
+                <strong>⚓ ${this.variant === 'algebra' ? 'Алгебраический морской бой' : 'Морской Бой'}</strong><span class="bs-room-badge">v26.0</span>
                 <span class="bs-room-badge">Звание: <strong>${this.rank.name} (${sz}×${this.height})</strong></span>
                 <span class="bs-room-badge">Комната: <strong>${this.roomCode}</strong></span>
               </div>
@@ -2707,6 +2727,9 @@ body {
 
     let selectedRankId = 'matros';
     let selectedVariant = 'classic';
+    let specialFormat = null;
+    let selectedSpecialId = null;
+    const lobbyVariant = () => selectedVariant === 'classic' && selectedSpecialId ? 'special' : selectedVariant;
     let algebraKey = '';
     let currentGame = null;
     let currentNetwork = null;
@@ -2726,7 +2749,7 @@ body {
     const rewardsSave = document.getElementById('rewards-save');
 
     const dayNightCycle = new DayNightCycleController((phase) => {
-      currentGame?.notifyCyclePhase(phase);
+      currentGame?.notifyCyclePhase?.(phase);
     });
 
     function showScreen(screenId) {
@@ -2810,7 +2833,7 @@ body {
     async function refreshPublicRooms() {
       if (publicRoomsPending || document.getElementById('screen-lobby').hidden) return;
       publicRoomsPending = true;
-      const variant = selectedVariant;
+      const variant = lobbyVariant();
       const list = document.getElementById('public-room-list');
       let markup;
       try {
@@ -2822,17 +2845,18 @@ body {
         });
         if (!response.ok) throw new Error('Room list unavailable');
         const { rooms } = await response.json();
-        markup = rooms.map(({ code, rankId, host }) => {
-          const rank = RANKS.find(item => item.id === rankId);
+        markup = rooms.map(({ code, rankId, host, seats, occupied }) => {
+          const rank = variant === 'special' ? window.captainSpecial.scenario(rankId) : RANKS.find(item => item.id === rankId);
           if (!rank || !ROOM_CODE_PATTERN.test(code)) return '';
-          return `<div class="public-room"><div><strong>${escapeHtml(host)}</strong><small>${rank.name} · ${rank.size}×${rank.height ?? rank.size}</small></div><button type="button" class="btn btn-secondary" data-public-code="${code}">Войти</button></div>`;
+          const capacity = seats > 2 && Number.isInteger(occupied) ? ' · ' + occupied + '/' + seats : '';
+          return `<div class="public-room"><div><strong>${escapeHtml(host)}</strong><small>${rank.name} · ${rank.size}×${rank.height ?? rank.size}${capacity}</small></div><button type="button" class="btn btn-secondary" data-public-code="${code}">Войти</button></div>`;
         }).join('') || '<p>Пока нет открытых комнат со свободным местом.</p>';
       } catch {
         markup = '<p>Список комнат временно недоступен.</p>';
       } finally {
         publicRoomsPending = false;
       }
-      if (variant !== selectedVariant) {
+      if (variant !== lobbyVariant()) {
         refreshPublicRooms();
         return;
       }
@@ -2976,15 +3000,65 @@ body {
       }).join('');
     }
 
+    function updateSpecialLobby() {
+      const details = document.getElementById('special-ranks');
+      const practice = document.getElementById('btn-practice');
+      const roomLabel = document.getElementById('lobby-room-label');
+      if (selectedVariant !== 'classic') {
+        details.hidden = true;
+        practice.textContent = 'Практика с ботом';
+        roomLabel.textContent = 'Код комнаты (для игры вдвоём с разных устройств)';
+        return;
+      }
+      details.hidden = false;
+      const { FORMATS, SIZES, scenario, layout } = window.captainSpecial;
+      const formatBox = document.getElementById('special-formats');
+      const sizeBox = document.getElementById('special-sizes');
+      const info = document.getElementById('special-level-info');
+      formatBox.innerHTML = Object.entries(FORMATS).map(([id, format]) =>
+        '<button type="button" data-special-format="' + id + '" aria-pressed="' + (specialFormat === id) + '">' +
+        format.label + '</button>').join('');
+      sizeBox.hidden = !specialFormat;
+      sizeBox.innerHTML = specialFormat ? SIZES.map(size => {
+        const id = specialFormat + '-' + size;
+        return '<button type="button" data-special-size="' + id + '" aria-pressed="' + (selectedSpecialId === id) +
+          '">' + size + '×' + size + '</button>';
+      }).join('') : '';
+      const config = scenario(selectedSpecialId);
+      info.hidden = !config;
+      if (config) {
+        const chart = layout(config);
+        const fleetCounts = chart.fleets.map(fleet => fleet.length);
+        info.textContent = config.players + ' игрока · кораблей по участкам ' +
+          fleetCounts.join(' / ') + (chart.boar ? ' · защищённый участок в центре' : '');
+      }
+      practice.textContent = config ? 'Практика с ботами' : 'Практика с ботом';
+      roomLabel.textContent = config
+        ? 'Код комнаты для ' + config.players + ' игроков'
+        : 'Код комнаты (для игры вдвоём с разных устройств)';
+    }
+
+    function selectSpecial(id) {
+      const config = window.captainSpecial.scenario(id);
+      if (!config) return;
+      selectedSpecialId = id;
+      specialFormat = config.formatId;
+      document.getElementById('special-ranks').open = true;
+      renderLobbyRanks();
+      refreshPublicRooms();
+    }
+
     function renderLobbyRanks() {
       const grid = document.getElementById('lobby-rank-grid');
       if (!grid) return;
       const algebraMode = selectedVariant === 'algebra';
       grid.hidden = algebraMode;
+      updateSpecialLobby();
+      document.getElementById('lobby-board-label').textContent = grid.hidden ? 'Акватория' : 'Звание и размер акватории';
       document.getElementById('algebra-fixed-board').hidden = !algebraMode;
-      if (algebraMode) return;
+      if (grid.hidden) return;
       grid.innerHTML = RANKS.map((r) => {
-        const active = r.id === selectedRankId ? 'active' : '';
+        const active = !selectedSpecialId && r.id === selectedRankId ? 'active' : '';
         return `
           <button class="rank-btn ${active}" data-rank="${r.id}" type="button">
             <span>${r.name}</span>
@@ -2998,6 +3072,10 @@ body {
           grid.querySelectorAll('.rank-btn').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           selectedRankId = btn.dataset.rank;
+          selectedSpecialId = null;
+          specialFormat = null;
+          updateSpecialLobby();
+          refreshPublicRooms();
           captainAudio.playCue('ink');
         };
       });
@@ -3096,6 +3174,7 @@ body {
 
       const openBattleshipLobby = (variant = 'classic') => {
         if (!canPlayVariant(variant)) return;
+        document.getElementById('retired-mode-notice').hidden = true;
         captainAudio.unlockAndPlayCurrent();
         captainAudio.playCue('ink');
         if (selectedVariant !== variant) {
@@ -3104,7 +3183,9 @@ body {
         }
         selectedVariant = variant;
         const algebraMode = variant === 'algebra';
-        document.getElementById('lobby-title').textContent = algebraMode ? 'Алгебраический морской бой' : 'Подготовка к походу';
+        document.getElementById('lobby-title').textContent = {
+          algebra: 'Алгебраический морской бой'
+        }[variant] || 'Подготовка к походу';
         document.getElementById('lobby-error').hidden = true;
         loadNickname();
         renderLobbyRanks();
@@ -3185,6 +3266,15 @@ body {
         event.preventDefault();
         openBattleshipLobby();
       };
+      document.getElementById('special-ranks').onclick = event => {
+        const format = event.target.closest('[data-special-format]');
+        const size = event.target.closest('[data-special-size]');
+        if (format) {
+          specialFormat = format.dataset.specialFormat;
+          const chosen = window.captainSpecial.scenario(selectedSpecialId);
+          selectSpecial(specialFormat + '-' + (chosen?.size ?? 10));
+        } else if (size) selectSpecial(size.dataset.specialSize);
+      };
       const fridayNotice = document.getElementById('algebra-schedule-notice');
       const refreshAlgebraAvailability = () => {
         if (captainAlgebra.isOpen()) {
@@ -3201,10 +3291,19 @@ body {
 
       const params = new URLSearchParams(location.search);
       const invitation = params.get('room')?.trim().toUpperCase();
-      if (ROOM_CODE_PATTERN.test(invitation || '')) {
+      const invitedMode = params.get('mode');
+      if (['triton', 'convoy'].includes(invitedMode)) {
+        document.getElementById('retired-mode-notice').hidden = false;
+        showScreen('screen-games');
+      } else if (ROOM_CODE_PATTERN.test(invitation || '')) {
         document.getElementById('input-room-code').value = invitation;
-        if (params.get('mode') === 'algebra') openAccess(true);
-        else openBattleshipLobby();
+        if (invitedMode === 'algebra') openAccess(true);
+        else {
+          openBattleshipLobby('classic');
+          if (invitedMode === 'special') {
+            selectSpecial(window.captainSpecial.scenario(params.get('scenario'))?.id ?? '3-free-10');
+          }
+        }
       }
 
       document.getElementById('btn-back-to-games').onclick = () => {
@@ -3257,8 +3356,12 @@ body {
       document.getElementById('btn-refresh-rooms').onclick = refreshPublicRooms;
       setInterval(() => { if (!document.hidden) refreshPublicRooms(); }, 5000);
 
+      const gamesForVariant = { special: window.SpecialGame };
+
       function enterRoom(create) {
-        if (!canPlayVariant(selectedVariant)) return;
+        const variant = lobbyVariant();
+        const rankId = variant === 'special' ? selectedSpecialId : selectedRankId;
+        if (!canPlayVariant(variant)) return;
         captainAudio.unlockAndPlayCurrent();
         const errEl = document.getElementById('lobby-error');
         let nick = localStorage.getItem(STORAGE_NICK_KEY)?.slice(0, 40);
@@ -3292,11 +3395,11 @@ body {
 
         const network = new RoomNetwork({
           create,
-          variant: selectedVariant,
+          variant,
           accessCode: selectedVariant === 'algebra' ? algebraKey : undefined,
           roomCode,
           playerName: nick,
-          rankId: selectedRankId,
+          rankId,
           publicRoom: create && document.getElementById('room-visibility').value === 'public',
           profileId: profileIdentity(),
           playerProfile: captainProfile.displayProfile(getProfile()),
@@ -3309,11 +3412,12 @@ body {
 
         currentNetwork = network;
 
-        currentGame = new BattleshipGame({
+        const Game = gamesForVariant[variant] ?? BattleshipGame;
+        currentGame = new Game({
           roomCode: roomCode || '…',
           playerName: nick,
-          rankId: selectedRankId,
-          variant: selectedVariant,
+          rankId,
+          variant,
           network,
           onExit: () => {
             cleanupSession();
@@ -3332,13 +3436,16 @@ body {
         enterRoom(false);
       };
       document.getElementById('btn-practice').onclick = () => {
-        if (!canPlayVariant(selectedVariant)) return;
+        const variant = lobbyVariant();
+        const rankId = variant === 'special' ? selectedSpecialId : selectedRankId;
+        if (!canPlayVariant(variant)) return;
         captainAudio.unlockAndPlayCurrent();
         const playerName = document.getElementById('input-nickname').value.trim() || 'Капитан';
         cleanupSession();
         showScreen('screen-game');
-        currentGame = new BattleshipGame({
-          roomCode: 'Практика', playerName, rankId: selectedRankId, mode: 'bot', variant: selectedVariant,
+        const Game = gamesForVariant[variant] ?? BattleshipGame;
+        currentGame = new Game({
+          roomCode: 'Практика', playerName, rankId, mode: 'bot', variant,
           onExit: () => {
             cleanupSession();
             showScreen('screen-lobby');
