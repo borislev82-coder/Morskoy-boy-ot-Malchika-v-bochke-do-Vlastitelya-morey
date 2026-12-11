@@ -4,7 +4,7 @@
   const node = typeof module === 'object' && module.exports;
   const bank = node ? require('./algebra-bank') : window.captainAlgebraBank;
   const RANK_ID = 'botsman';
-  const ENABLED = false;
+  const ENABLED = true;
   const UNAVAILABLE_MESSAGE = ENABLED
     ? 'Алгебраический морской бой открыт только по пятницам по времени Бишкека.'
     : 'Алгебраический морской бой временно отключён.';
