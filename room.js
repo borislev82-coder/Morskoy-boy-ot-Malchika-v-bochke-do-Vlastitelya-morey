@@ -1,8 +1,8 @@
 'use strict';
 
 class RoomNetwork {
-  constructor({ roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, variant, accessCode, onState, onStatus }) {
-    Object.assign(this, { roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, variant, accessCode, onState, onStatus });
+  constructor({ roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, variant, accessCode, sectors, onState, onStatus }) {
+    Object.assign(this, { roomCode, playerName, rankId, create, publicRoom, profileId, playerProfile, variant, accessCode, sectors, onState, onStatus });
     this.shots = 0;
     this.connected = false;
   }
@@ -36,7 +36,8 @@ class RoomNetwork {
     try {
       const { token, state, inviteBase } = await this.request(this.create ? 'create' : 'join', {
         name: this.playerName, rankId: this.rankId, publicRoom: this.publicRoom, profileId: this.profileId,
-        variant: this.variant, accessCode: this.accessCode
+        variant: this.variant, accessCode: this.accessCode,
+        sectors: this.create ? this.sectors : undefined
       });
       this.roomCode = state.code;
       this.inviteBase = inviteBase;

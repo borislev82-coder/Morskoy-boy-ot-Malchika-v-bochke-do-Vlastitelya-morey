@@ -38,9 +38,15 @@
     configure(chart) {
       this.chart = chart;
       this.effects = [];
-      if (chart.boar && !this.boar) this.boar = window.createSpecialBoar?.();
+      this.boarStart = performance.now();
+      if (chart.boar && !this.boar) this.boar = window.createSpecialBoar?.(() => this.restartBoar());
       this.canvas.dataset.model = chart.boar ? (this.boar ? chart.boar.carrier : 'marker') : 'none';
       this.reset();
+    }
+
+    restartBoar() {
+      this.boarStart = performance.now();
+      this.redraw();
     }
 
     setGrid(grid, slot) {
@@ -282,7 +288,8 @@
         const x = left + (spot.c + spot.width / 2) * unit;
         const y = top + (spot.r + .5) * unit;
         const factor = spot.width === 2 ? 2.18 : 1.9;
-        const frame = this.boar?.draw(spot.carrier, this.motion ? now : 0);
+        const frame = this.boar?.draw(spot.carrier, this.motion ? Math.max(0, now - this.boarStart) : 0, !this.motion);
+        if (this.boar?.clip) this.canvas.dataset.animation = this.boar.clip;
         if (frame) ctx.drawImage(frame, x - unit * factor / 2, y - unit * factor / 2, unit * factor, unit * factor);
         else {
           ctx.fillStyle = '#e3ca8e';
@@ -315,7 +322,7 @@
   }
 
   class SpecialGame {
-    constructor({ network, rankId, playerName, onExit }) {
+    constructor({ network, rankId, sectors, playerName, onExit }) {
       this.root = document.getElementById('battleship-root');
       this.network = network;
       this.onExit = onExit;
@@ -323,8 +330,8 @@
       this.variant = 'special';
       this.mount();
       const config = rules.scenario(rankId);
-      if (!network) this.practice(config);
-      else this.configure(config, 0);
+      if (!network) this.practice(config, 0, sectors);
+      else this.configure(config, 0, sectors);
       this.render();
     }
 
@@ -360,6 +367,7 @@
       this.nodes.boar.onclick = () => {
         const { r, c, width } = this.chart.boar;
         this.map.focus(r, c + (width - 1) / 2, Math.max(3, this.chart.size / 7));
+        this.map.restartBoar();
       };
       this.nodes.rotate.onclick = () => {
         this.rotation = (this.rotation + 1) % 4;
@@ -393,8 +401,8 @@
       this.map.focus(r, c, this.chart.formatId === '3-free' ? 2.6 : 1.9);
     }
 
-    configure(config, slot) {
-      this.chart = rules.layout(config);
+    configure(config, slot, sectors = null) {
+      this.chart = rules.layout(config, sectors);
       this.slot = slot;
       this.draft = Array(this.chart.fleets[slot].length).fill(null);
       this.aim = null;
@@ -417,7 +425,7 @@
     applyRoomState(state) {
       if (this.state?.round !== state.round || state.rankId !== this.chart.id || state.slot !== this.slot) {
         this.state = null;
-        this.configure(rules.scenario(state.rankId), state.slot);
+        this.configure(rules.scenario(state.rankId), state.slot, state.sectors ?? null);
       }
       if (state.shotCount !== this.state?.shotCount) {
         this.aim = null;
@@ -437,12 +445,12 @@
       this.render();
     }
 
-    practice(config, slot = 0) {
+    practice(config, slot = 0, sectors = this.chart?.sectors ?? null) {
       clearTimeout(this.botTimer);
       this.local = null;
       this.state = null;
       this.localRound = (this.localRound ?? 0) + 1;
-      this.configure(config, slot);
+      this.configure(config, slot, sectors);
       this.players = Array.from({ length: this.chart.players }, (_, id) => ({
         name: slot === id ? this.playerName : 'Бот ' + (id + 1), online: true, ready: id !== slot
       }));

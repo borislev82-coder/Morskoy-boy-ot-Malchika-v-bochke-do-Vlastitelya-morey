@@ -1,9 +1,10 @@
 const cachePrefix = 'captain-battleship:' + self.registration.scope + ':';
-const CACHE_NAME = cachePrefix + 'v26.0';
+const CACHE_NAME = cachePrefix + 'v26.2.1';
 const ASSETS = [
-  './', './index.html', './rules.js', './music-library.js', './room.js', './profile.js', './algebra.js', './manifest.json',
+  './', './index.html', './rules.js', './music-library.js', './room.js', './profile.js', './account-client.js', './algebra.js', './manifest.json',
   './algebra-bank.js', './algebra-visual.js',
-  './special.js', './special-view.js', './special-boar.js', './special.css', './assets/special/boar-mesh.js',
+  './special.js', './special-view.js', './special-boar.js', './special-boar-animation.js', './sector-editor.js',
+  './special.css', './assets/special/boar-mesh.js', './assets/special/morskoy-khryak.glb',
   './assets/cabin.webp',
   './assets/icons/sea-boar-32.png', './assets/icons/sea-boar-192.png', './assets/icons/sea-boar-512.png',
   './assets/icons/crew-portraits.webp', './assets/icons/fleet-17-portraits.webp', './assets/icons/fleet-18-portraits.webp',

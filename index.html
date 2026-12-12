@@ -27,7 +27,9 @@
   <script src="./rules.js"></script>
   <script src="./special.js" defer></script>
   <script src="./assets/special/boar-mesh.js" defer></script>
+  <script src="./special-boar-animation.js" defer></script>
   <script src="./special-boar.js" defer></script>
+  <script src="./sector-editor.js" defer></script>
   <script src="./special-view.js" defer></script>
   <link rel="stylesheet" href="./special.css" />
   <script src="./algebra-bank.js"></script>
@@ -35,6 +37,7 @@
   <script src="./algebra-visual.js" defer></script>
   <script src="./room.js"></script>
   <script src="./profile.js"></script>
+  <script src="./account-client.js"></script>
   <script src="./music-library.js"></script>
   <script src="./aquatoria-effects.js" defer></script>
   <script src="./fleet-view.js" defer></script>
@@ -778,6 +781,10 @@ body {
   border-radius: 14px;
   overflow: auto;
 }
+.profile-account { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+.profile-account small { flex-basis: 100%; }
+.profile-account [hidden] { display: none !important; }
+.profile-account a { text-decoration: none; }
 .profile-dialog::backdrop { background: #080f14c2; }
 .profile-dialog .form-row { align-items: center; margin-top: 14px; }
 .profile-dialog input { min-width: 0; }
@@ -991,6 +998,10 @@ body {
           <div id="special-formats" class="special-options" aria-label="Формат партии"></div>
           <div id="special-sizes" class="special-options" aria-label="Размер всей акватории" hidden></div>
           <p id="special-level-info" hidden></p>
+          <div id="special-layout-actions" hidden>
+            <button id="btn-sector-editor" type="button" class="btn btn-secondary">Конструктор секторов</button>
+            <label id="special-layout-choice" hidden><input id="special-use-sectors" type="checkbox"> Моя раскладка</label>
+          </div>
         </details>
         <button id="btn-practice" class="btn btn-primary btn-wide" type="button">Практика с ботом</button>
       </div>
@@ -1048,6 +1059,12 @@ body {
 
   <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-title">
     <div class="section-header"><h2 id="profile-title">Профиль капитана</h2><form method="dialog"><button class="btn btn-ghost" type="submit">Закрыть</button></form></div>
+    <section class="profile-account" aria-label="Аккаунт">
+      <div id="account-identity" hidden></div>
+      <a class="btn btn-secondary" id="account-login" href="./auth/google">Войти с Google</a>
+      <button type="button" class="btn btn-secondary" id="account-logout" hidden>Выйти</button>
+      <small id="account-status" role="status"></small>
+    </section>
     <form id="profile-nickname" class="form-row">
       <label for="profile-nick">Ник</label><input id="profile-nick" type="text" maxlength="40" required>
       <button id="profile-save-nick" class="btn btn-secondary" type="submit">Сохранить</button>
@@ -1689,7 +1706,7 @@ body {
         this.variant = variant;
         this.appliedResults = new Set();
         this.round = null;
-        const savedView = localStorage.getItem('captain_board_view');
+        const savedView = captainAccount.storage.getItem('captain_board_view');
         this.boardMode = ['scheme','3d','aquatoria'].includes(savedView) ? savedView : 'aquatoria';
         this.aquatoriaFallback = false;
         this.aquatoriaCameras = {};
@@ -2500,7 +2517,7 @@ body {
           <div class="bs-shell">
             <div class="bs-topbar">
               <div>
-                <strong>⚓ ${this.variant === 'algebra' ? 'Алгебраический морской бой' : 'Морской Бой'}</strong><span class="bs-room-badge">v26.0</span>
+                <strong>⚓ ${this.variant === 'algebra' ? 'Алгебраический морской бой' : 'Морской Бой'}</strong><span class="bs-room-badge">v26.2</span>
                 <span class="bs-room-badge">Звание: <strong>${this.rank.name} (${sz}×${this.height})</strong></span>
                 <span class="bs-room-badge">Комната: <strong>${this.roomCode}</strong></span>
               </div>
@@ -2568,7 +2585,7 @@ body {
         this.root.querySelector('#bs-view-mode')?.addEventListener('change', event => {
           this.boardMode = event.target.value;
           this.aquatoriaFallback = false;
-          localStorage.setItem('captain_board_view', this.boardMode);
+          captainAccount.storage.setItem('captain_board_view', this.boardMode);
           this.render();
           this.root.querySelector('#bs-view-mode')?.focus();
         });
@@ -2833,30 +2850,30 @@ body {
     async function refreshPublicRooms() {
       if (publicRoomsPending || document.getElementById('screen-lobby').hidden) return;
       publicRoomsPending = true;
-      const variant = lobbyVariant();
+      const listMode = selectedVariant === 'algebra' ? 'algebra' : 'public';
       const list = document.getElementById('public-room-list');
       let markup;
       try {
         if (location.protocol === 'file:') throw new Error('Offline');
-        const response = await fetch('./api/rooms?mode=' + variant, {
+        const response = await fetch('./api/rooms?mode=' + listMode, {
           cache: 'no-store',
           signal: AbortSignal.timeout(6500),
-          headers: variant === 'algebra' ? { 'X-Algebra-Key': algebraKey } : undefined
+          headers: listMode === 'algebra' ? { 'X-Algebra-Key': algebraKey } : undefined
         });
         if (!response.ok) throw new Error('Room list unavailable');
         const { rooms } = await response.json();
-        markup = rooms.map(({ code, rankId, host, seats, occupied }) => {
+        markup = rooms.map(({ code, variant = listMode === 'algebra' ? 'algebra' : 'classic', rankId, host, seats, occupied }) => {
           const rank = variant === 'special' ? window.captainSpecial.scenario(rankId) : RANKS.find(item => item.id === rankId);
           if (!rank || !ROOM_CODE_PATTERN.test(code)) return '';
-          const capacity = seats > 2 && Number.isInteger(occupied) ? ' · ' + occupied + '/' + seats : '';
-          return `<div class="public-room"><div><strong>${escapeHtml(host)}</strong><small>${rank.name} · ${rank.size}×${rank.height ?? rank.size}${capacity}</small></div><button type="button" class="btn btn-secondary" data-public-code="${code}">Войти</button></div>`;
+          const capacity = Number.isInteger(seats) && Number.isInteger(occupied) ? ' · ' + occupied + '/' + seats : '';
+          return `<div class="public-room"><div><strong>${escapeHtml(host)}</strong><small>${rank.name} · ${rank.size}×${rank.height ?? rank.size}${capacity}</small></div><button type="button" class="btn btn-secondary" data-public-code="${code}" data-public-variant="${variant === "special" ? "special" : listMode === "algebra" ? "algebra" : "classic"}" data-public-rank="${escapeHtml(rank.id)}">Войти</button></div>`;
         }).join('') || '<p>Пока нет открытых комнат со свободным местом.</p>';
       } catch {
         markup = '<p>Список комнат временно недоступен.</p>';
       } finally {
         publicRoomsPending = false;
       }
-      if (variant !== lobbyVariant()) {
+      if ((selectedVariant === 'algebra' ? 'algebra' : 'public') !== listMode) {
         refreshPublicRooms();
         return;
       }
@@ -2867,7 +2884,7 @@ body {
     }
 
     function getProfile() {
-      return captainProfile.read(localStorage);
+      return captainProfile.read(captainAccount.storage);
     }
 
     function profileIdentity() {
@@ -2875,7 +2892,7 @@ body {
       if (!profile.id) {
         profile.id = globalThis.crypto?.randomUUID?.() ??
           Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('');
-        captainProfile.write(localStorage, profile);
+        captainProfile.write(captainAccount.storage, profile);
       }
       return profile.id;
     }
@@ -2885,7 +2902,8 @@ body {
         try {
           const profile = getProfile();
           if (captainProfile.record(profile, result)) {
-            captainProfile.write(localStorage, profile);
+            captainProfile.write(captainAccount.storage, profile);
+            captainAccount.record(result);
             if (profileDialog.open) renderProfile();
             if (result.mode === 'pvp' && currentGame?.mode === 'pvp' && currentNetwork) {
               const updated = captainProfile.displayProfile(profile);
@@ -2968,7 +2986,7 @@ body {
       const profile = getProfile();
       const { avatar, level } = captainProfile.displayProfile(profile);
       for (const option of profileAvatarOptions.querySelectorAll('input')) option.checked = option.value === avatar;
-      const saved = localStorage.getItem(STORAGE_NICK_KEY) || '';
+      const saved = captainAccount.storage.getItem(STORAGE_NICK_KEY) || '';
       const nextChange = captainProfile.nextNicknameChange(profile);
       const canEdit = !saved || Date.now() >= nextChange;
       const nickInput = document.getElementById('profile-nick');
@@ -3026,8 +3044,15 @@ body {
       }).join('') : '';
       const config = scenario(selectedSpecialId);
       info.hidden = !config;
+      const layoutActions = document.getElementById('special-layout-actions');
+      const customChoice = document.getElementById('special-layout-choice');
+      layoutActions.hidden = !config;
+      const editor = window.sectorEditor;
+      const sectors = config && editor.active(config.id);
+      customChoice.hidden = !config || !editor.read(config.id).applied;
+      document.getElementById('special-use-sectors').checked = Boolean(sectors);
       if (config) {
-        const chart = layout(config);
+        const chart = layout(config, sectors || null);
         const fleetCounts = chart.fleets.map(fleet => fleet.length);
         info.textContent = config.players + ' игрока · кораблей по участкам ' +
           fleetCounts.join(' / ') + (chart.boar ? ' · защищённый участок в центре' : '');
@@ -3082,7 +3107,7 @@ body {
     }
 
     function loadNickname() {
-      const savedNick = localStorage.getItem(STORAGE_NICK_KEY);
+      const savedNick = captainAccount.storage.getItem(STORAGE_NICK_KEY);
       const topBar = document.getElementById('top-bar');
       const displayNick = document.getElementById('display-nickname');
       const setupBlock = document.getElementById('nick-setup-block');
@@ -3106,7 +3131,7 @@ body {
         status.hidden = false;
         return null;
       }
-      const previous = localStorage.getItem(STORAGE_NICK_KEY);
+      const previous = captainAccount.storage.getItem(STORAGE_NICK_KEY);
       if (previous === clean) return clean;
       const profile = getProfile();
       const nextChange = captainProfile.nextNicknameChange(profile);
@@ -3116,8 +3141,8 @@ body {
         return null;
       }
       profile.nicknameChanged = Date.now();
-      captainProfile.write(localStorage, profile);
-      localStorage.setItem(STORAGE_NICK_KEY, clean);
+      captainProfile.write(captainAccount.storage, profile);
+      captainAccount.storage.setItem(STORAGE_NICK_KEY, clean);
       loadNickname();
       captainAudio.playCue('ink');
       return clean;
@@ -3275,6 +3300,14 @@ body {
           selectSpecial(specialFormat + '-' + (chosen?.size ?? 10));
         } else if (size) selectSpecial(size.dataset.specialSize);
       };
+      document.getElementById('btn-sector-editor').onclick = () => {
+        const config = window.captainSpecial.scenario(selectedSpecialId);
+        if (config) window.sectorEditor.open(config, updateSpecialLobby);
+      };
+      document.getElementById('special-use-sectors').onchange = event => {
+        window.sectorEditor.enable(selectedSpecialId, event.target.checked);
+        updateSpecialLobby();
+      };
       const fridayNotice = document.getElementById('algebra-schedule-notice');
       const refreshAlgebraAvailability = () => {
         if (captainAlgebra.isOpen()) {
@@ -3330,11 +3363,61 @@ body {
         const save = () => {
           const profile = getProfile();
           profile.avatar = avatar;
-          captainProfile.write(localStorage, profile);
+          captainProfile.write(captainAccount.storage, profile);
         };
         if (navigator.locks) navigator.locks.request('captain-profile', save).catch(save);
         else save();
       };
+      const accountIdentity = document.getElementById('account-identity');
+      const accountLogin = document.getElementById('account-login');
+      const accountLogout = document.getElementById('account-logout');
+      const accountStatus = document.getElementById('account-status');
+      const returned = new URLSearchParams(location.search).get('account');
+      let identityKey;
+      let returnNotice = returned === 'failed' ? 'Вход через Google не завершён. Попробуйте ещё раз.' : '';
+      const renderAccount = () => {
+        const { account, enabled, pending, error } = captainAccount.info;
+        accountIdentity.hidden = !account;
+        accountIdentity.textContent = account ? account.name || account.email || 'Аккаунт Google' : '';
+        accountLogin.hidden = Boolean(account);
+        accountLogout.hidden = !account;
+        accountStatus.textContent = returnNotice || error || (account
+          ? (pending ? 'Сохраняем изменения…' : 'Профиль сохранён в аккаунте.')
+          : enabled ? 'Сохраните прогресс и настройки в аккаунте.' : 'Вход через Google ещё не настроен на сервере.');
+        const key = (account?.id ?? '') + ':' + (captainAccount.storage.getItem(STORAGE_NICK_KEY) ?? '');
+        if (key !== identityKey) {
+          identityKey = key;
+          if (!captainAccount.storage.getItem(STORAGE_NICK_KEY)) {
+            document.getElementById('input-nickname').value = '';
+            document.getElementById('top-bar').hidden = true;
+          }
+          loadNickname();
+        }
+        if (profileDialog.open) renderProfile();
+      };
+      addEventListener('captain-account-change', renderAccount);
+      accountLogout.onclick = async () => {
+        accountLogout.disabled = true;
+        returnNotice = '';
+        await captainAccount.logout();
+        accountLogout.disabled = false;
+      };
+      accountLogin.onclick = event => {
+        if (captainAccount.info.enabled) return;
+        event.preventDefault();
+        accountStatus.textContent = 'Вход через Google доступен после настройки игрового сервера.';
+      };
+      captainAccount.start();
+      renderAccount();
+      if (returned && !new URLSearchParams(location.search).has('room')) {
+        const page = new URL(location.href);
+        page.searchParams.delete('account');
+        history.replaceState(null, '', page.href);
+        openBattleshipLobby();
+        profileRank.value = selectedRankId;
+        renderProfile();
+        if (!profileDialog.open) profileDialog.showModal();
+      }
       document.getElementById('btn-profile').onclick = () => {
         captainAudio.playCue('ink');
         profileRank.value = selectedRankId;
@@ -3358,13 +3441,14 @@ body {
 
       const gamesForVariant = { special: window.SpecialGame };
 
-      function enterRoom(create) {
-        const variant = lobbyVariant();
-        const rankId = variant === 'special' ? selectedSpecialId : selectedRankId;
+      function enterRoom(create, listedRoom) {
+        const variant = listedRoom?.publicVariant || lobbyVariant();
+        const rankId = listedRoom?.publicRank || (variant === 'special' ? selectedSpecialId : selectedRankId);
+        const sectors = create && variant === 'special' ? window.sectorEditor.active(rankId) : undefined;
         if (!canPlayVariant(variant)) return;
         captainAudio.unlockAndPlayCurrent();
         const errEl = document.getElementById('lobby-error');
-        let nick = localStorage.getItem(STORAGE_NICK_KEY)?.slice(0, 40);
+        let nick = captainAccount.storage.getItem(STORAGE_NICK_KEY)?.slice(0, 40);
 
         if (!nick || !document.getElementById('nick-setup-block').hidden) {
           nick = saveNickname(document.getElementById('input-nickname').value);
@@ -3397,6 +3481,7 @@ body {
           create,
           variant,
           accessCode: selectedVariant === 'algebra' ? algebraKey : undefined,
+          sectors,
           roomCode,
           playerName: nick,
           rankId,
@@ -3433,11 +3518,12 @@ body {
         const button = event.target.closest('[data-public-code]');
         if (!button) return;
         document.getElementById('input-room-code').value = button.dataset.publicCode;
-        enterRoom(false);
+        enterRoom(false, button.dataset);
       };
       document.getElementById('btn-practice').onclick = () => {
         const variant = lobbyVariant();
         const rankId = variant === 'special' ? selectedSpecialId : selectedRankId;
+        const sectors = variant === 'special' ? window.sectorEditor.active(rankId) : undefined;
         if (!canPlayVariant(variant)) return;
         captainAudio.unlockAndPlayCurrent();
         const playerName = document.getElementById('input-nickname').value.trim() || 'Капитан';
@@ -3445,7 +3531,7 @@ body {
         showScreen('screen-game');
         const Game = gamesForVariant[variant] ?? BattleshipGame;
         currentGame = new Game({
-          roomCode: 'Практика', playerName, rankId, mode: 'bot', variant,
+          roomCode: 'Практика', playerName, rankId, mode: 'bot', variant, sectors,
           onExit: () => {
             cleanupSession();
             showScreen('screen-lobby');

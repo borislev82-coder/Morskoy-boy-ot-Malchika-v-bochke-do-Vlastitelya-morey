@@ -51,47 +51,134 @@
     return ships.sort((a, b) => offsets(b, 0).length - offsets(a, 0).length);
   }
 
-  function layout(config) {
-    if (layouts.has(config.id)) return layouts.get(config.id);
-    const { size, formatId, players } = config;
-    const midpoint = size / 2;
-    const third = Math.floor(size / 3);
-    const spare = size - 3 * third;
-    const centerColumn = Math.floor((size - spare) / 2);
+  function boarSpot({ size, players }) {
+    if (players !== 3) return null;
+    const width = size % 3;
+    return { r: size / 2 - 1, c: Math.floor((size - width) / 2), width,
+      carrier: width === 2 ? 'dinghy' : 'barrel' };
+  }
+
+  function protectedCells(config) {
+    const boar = boarSpot(config);
+    return boar ? Array.from({ length: boar.width }, (_, part) => boar.r * config.size + boar.c + part) : [];
+  }
+
+  function standardOwners(config) {
+    const { size, formatId } = config;
+    const half = size / 2;
     const owner = new Int8Array(size * size);
-    const cells = Array.from({ length: players }, () => []);
+    if (formatId === '3-free') {
+      const center = Array.from(owner.keys()).sort((a, b) => {
+        const distance = at => {
+          const r = Math.abs(Math.floor(at / size) + .5 - half);
+          const c = Math.abs(at % size + .5 - half);
+          return Math.max(r, c) * size + Math.min(r, c);
+        };
+        return distance(a) - distance(b);
+      });
+      const reserve = new Set(protectedCells(config));
+      for (const at of center) {
+        if (reserve.size >= size * (size % 3)) break;
+        reserve.add(at);
+      }
+      owner.fill(2);
+      for (const at of reserve) owner[at] = -1;
+      const limit = Math.floor(size / 3) * size;
+      for (const slot of [0, 1]) {
+        let count = 0;
+        for (let r = 0; r < size && count < limit; r++) {
+          for (let offset = 0; offset < half && count < limit; offset++) {
+            const c = slot === 0 ? offset : size - 1 - offset;
+            const at = r * size + c;
+            if (reserve.has(at)) continue;
+            owner[at] = slot;
+            count++;
+          }
+        }
+      }
+      return owner;
+    }
+
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        let slot;
-        if (formatId === '3-free') {
-          const reserve = c >= centerColumn && c < centerColumn + spare;
-          slot = reserve ? -1 : Math.floor((c - (c >= centerColumn + spare ? spare : 0)) / third);
-        } else if (formatId === '3-team') {
-          const reserve = Math.abs(r + 0.5 - midpoint) < 1 && Math.abs(c + 0.5 - midpoint) < 1;
-          slot = reserve ? -1 : c < midpoint ? 0 : r < midpoint ? 1 : 2;
-        } else {
-          slot = (r < midpoint ? 0 : 2) + (c < midpoint ? 0 : 1);
-        }
-        const at = r * size + c;
-        owner[at] = slot;
-        if (slot >= 0) cells[slot].push(at);
+        const quadrant = (r < half ? 0 : 2) + (c < half ? 0 : 1);
+        owner[r * size + c] = formatId === '3-team' ? [0, 1, 0, 2][quadrant] : quadrant;
       }
     }
-    const boar = players === 3 ? {
-      r: midpoint - 1, c: formatId === '3-free' ? centerColumn : midpoint - 1,
-      width: spare, carrier: spare === 2 ? 'dinghy' : 'barrel'
-    } : null;
-    const base = fleetForArea(cells.at(-1).length);
+    if (formatId === '3-team') {
+      for (const r of [half - 1, half]) for (const c of [half - 1, half]) owner[r * size + c] = -1;
+    }
+    return owner;
+  }
+
+  const encodeSectors = owners => Array.from(owners, value => value < 0 ? 'n' : value).join('');
+
+  function inspectSectors(config, encoded) {
+    const counts = new Array(config.players).fill(0);
+    if (typeof encoded !== 'string' || encoded.length !== config.size ** 2 ||
+        !new RegExp('^[n0-' + (config.players - 1) + ']+$').test(encoded)) {
+      return { counts, neutral: 0, error: 'Раскладка не соответствует формату поля.' };
+    }
+    const owner = Int8Array.from(encoded, char => char === 'n' ? -1 : Number(char));
+    let neutral = 0;
+    for (const slot of owner) {
+      if (slot < 0) neutral++;
+      else counts[slot]++;
+    }
+    let error = null;
+    if (protectedCells(config).some(at => owner[at] >= 0)) {
+      error = 'Клетки Морского Хряка должны оставаться нейтральными.';
+    } else if (Math.min(...counts) < 12) {
+      error = 'Выделите каждому игроку хотя бы 12 клеток.';
+    } else if (config.formatId === '3-team') {
+      if (counts[1] !== counts[2] || counts[0] !== counts[1] * 2) {
+        error = 'Одиночке нужно вдвое больше клеток, чем каждому из двух союзников.';
+      }
+    } else if (Math.max(...counts) - Math.min(...counts) > 1) {
+      error = 'Размеры участков должны различаться максимум на одну клетку.';
+    }
+    return { counts, neutral, owner, error };
+  }
+
+  function layout(config, sectors = null) {
+    if (sectors === null && layouts.has(config.id)) return layouts.get(config.id);
+    const custom = sectors === null ? null : inspectSectors(config, sectors);
+    if (custom?.error) throw new Error(custom.error);
+    const owner = custom?.owner ?? standardOwners(config);
+    const cells = Array.from({ length: config.players }, () => []);
+    for (const [at, slot] of owner.entries()) if (slot >= 0) cells[slot].push(at);
+    const base = fleetForArea(Math.min(...cells.map(part => part.length)));
     const fleets = cells.map((_, slot) =>
-      formatId === '3-team' && slot === 0 ? base.flatMap(shape => [shape, shape]) : [...base]);
-    const chart = { ...config, owner, cells, fleets, boar };
-    layouts.set(config.id, chart);
+      config.formatId === '3-team' && slot === 0 ? base.flatMap(shape => [shape, shape]) : [...base]);
+    const chart = { ...config, owner, cells, fleets, boar: boarSpot(config), sectors };
+    if (sectors === null) layouts.set(config.id, chart);
+    return chart;
+  }
+
+  function verifySectors(config, sectors) {
+    const chart = layout(config, sectors);
+    if (sectors === null) return chart;
+    for (const slot of chart.cells.keys()) {
+      let seed = (slot + 1) * 87331;
+      const random = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      };
+      if (!autoPlace(chart, slot, null, random)) throw new Error('На участке игрока ' + (slot + 1) +
+        ' не помещается флот. Добавьте связанное пространство.');
+    }
     return chart;
   }
 
   function index(chart, r, c) {
     return Number.isInteger(r) && Number.isInteger(c) && r >= 0 && c >= 0 && r < chart.size && c < chart.size
       ? r * chart.size + c : -1;
+  }
+
+  function neighbors(chart, at) {
+    const r = Math.floor(at / chart.size);
+    const c = at % chart.size;
+    return [index(chart, r - 1, c), index(chart, r + 1, c), index(chart, r, c - 1), index(chart, r, c + 1)];
   }
 
   function footprint(chart, shape, rotation, anchor) {
@@ -283,7 +370,7 @@
         if (marks[at]) continue;
         const r = Math.floor(at / chart.size);
         const c = at % chart.size;
-        const neighboring = [index(chart, r - 1, c), index(chart, r + 1, c), index(chart, r, c - 1), index(chart, r, c + 1)];
+        const neighboring = neighbors(chart, at);
         const score = random() + 3 * neighboring.filter(cell => chart.owner[cell] === owner && marks[cell] === 3).length;
         if (!best || score > best.score) best = { r, c, score };
       }
@@ -291,6 +378,6 @@
     return best;
   }
 
-  return { MODE, SIZES, FORMATS, scenario, layout, index, occupiedGrid, footprint, offsets, available, validate,
+  return { MODE, SIZES, FORMATS, scenario, layout, encodeSectors, inspectSectors, verifySectors, protectedCells, index, occupiedGrid, footprint, offsets, available, validate,
     autoPlace, allied, create, fire, withdraw, view, botCell };
 });

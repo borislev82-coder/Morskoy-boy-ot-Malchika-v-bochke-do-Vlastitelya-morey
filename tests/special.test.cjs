@@ -12,7 +12,7 @@ function init(id) {
 
 const position = (chart, at) => [Math.floor(at / chart.size), at % chart.size];
 
-test('each required three-player split has equal strips and the correct protected model', () => {
+test('each three-player preset keeps the agreed equal areas and protected model', () => {
   for (const [size, width, carrier] of [[10, 3, 'barrel'], [20, 6, 'dinghy'], [40, 13, 'barrel'],
     [50, 16, 'dinghy'], [100, 33, 'barrel']]) {
     const chart = mode.layout(mode.scenario('3-free-' + size));
@@ -111,4 +111,56 @@ test('departures cannot leave the turn with a vacant seat', () => {
   mode.withdraw(game, [2]);
   assert.equal(game.winner, 3);
   assert.equal(game.turn, null);
+});
+test('three-player preset uses compact areas while retaining the agreed counts', () => {
+  for (const size of mode.SIZES) {
+    const chart = mode.layout(mode.scenario('3-free-' + size));
+    const sample = Math.floor(size / 4);
+    assert.notEqual(chart.owner[sample], chart.owner[(size - 1) * size + sample]);
+    assert.ok(chart.owner.filter(owner => owner === -1).length === size * (size % 3));
+    assert.ok(mode.protectedCells(chart).every(at => chart.owner[at] === -1));
+    for (const [slot, cells] of chart.cells.entries()) {
+      const todo = [cells[0]];
+      const connected = new Set(todo);
+      for (const at of todo) {
+        const [r, c] = position(chart, at);
+        for (const [dr, dc] of [[-1,0],[1,0],[0,-1],[0,1]]) {
+          const near = mode.index(chart, r + dr, c + dc);
+          if (chart.owner[near] !== slot || connected.has(near)) continue;
+          connected.add(near);
+          todo.push(near);
+        }
+      }
+      assert.equal(connected.size, cells.length, chart.id + ' / ' + slot);
+    }
+  }
+});
+
+test('a balanced painted layout is round-trippable and drives legal placements', () => {
+  const config = mode.scenario('4-team-10');
+  const standard = mode.layout(config);
+  const draft = Int8Array.from(standard.owner, owner => owner === 0 ? 1 : owner === 1 ? 0 : owner);
+  const code = mode.encodeSectors(draft);
+  const custom = mode.verifySectors(config, code);
+  assert.deepEqual(custom.owner, draft);
+  assert.equal(custom.sectors, code);
+  assert.equal(standard.owner[0], 0);
+  assert.equal(custom.owner[0], 1);
+  const first = mode.autoPlace(custom, 0);
+  assert.equal(mode.validate(custom, 0, first).afloat, custom.fleets[0].length);
+  assert.ok(first.flat().every(at => draft[at] === 0));
+});
+
+test('custom layouts enforce the protected model and the agreed area ratio', () => {
+  const config = mode.scenario('3-team-20');
+  const standard = mode.layout(config);
+  const painted = standard.owner.slice();
+  const protectedAt = mode.protectedCells(config)[0];
+  painted[protectedAt] = 0;
+  assert.match(mode.inspectSectors(config, mode.encodeSectors(painted)).error, /Хряка/);
+  painted[protectedAt] = -1;
+  const at = standard.cells[0][0];
+  painted[at] = 1;
+  assert.throws(() => mode.layout(config, mode.encodeSectors(painted)), /вдвое/);
+  assert.throws(() => mode.layout(config, 'n'), /формату/);
 });

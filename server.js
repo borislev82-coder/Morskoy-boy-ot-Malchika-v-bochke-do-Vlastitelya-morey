@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
 const algebra = require('./algebra');
+const { createAccounts } = require('./accounts');
 const special = require('./special');
 const { execFile } = require('node:child_process');
 const { version } = require('./package.json');
@@ -44,6 +45,7 @@ try {
 } catch (error) {
   if (error.code !== 'ENOENT') console.warn('Используются стандартные награды:', error.message);
 }
+const accounts = createAccounts({ basePath, botRewards: () => rewardSettings });
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const codePattern = /^[A-Z0-9]{4,10}$/;
 const tokenPattern = /^[a-f0-9]{48}$/;
@@ -60,9 +62,13 @@ const files = new Map([
   ['/algebra.js', ['algebra.js', 'text/javascript; charset=utf-8']],
   ['/algebra-visual.js', ['algebra-visual.js', 'text/javascript; charset=utf-8']],
   ['/profile.js', ['profile.js', 'text/javascript; charset=utf-8']],
+  ['/account-client.js', ['account-client.js', 'text/javascript; charset=utf-8']],
   ['/special.js', ['special.js', 'text/javascript; charset=utf-8']],
   ['/special-view.js', ['special-view.js', 'text/javascript; charset=utf-8']],
   ['/special-boar.js', ['special-boar.js', 'text/javascript; charset=utf-8']],
+  ['/special-boar-animation.js', ['special-boar-animation.js', 'text/javascript; charset=utf-8']],
+  ['/sector-editor.js', ['sector-editor.js', 'text/javascript; charset=utf-8']],
+  ['/assets/special/morskoy-khryak.glb', ['assets/special/morskoy-khryak.glb', 'model/gltf-binary']],
   ['/special.css', ['special.css', 'text/css; charset=utf-8']],
   ['/assets/special/boar-mesh.js', ['assets/special/boar-mesh.js', 'text/javascript; charset=utf-8']],
   ['/assets/cabin.webp', ['assets/cabin.webp', 'image/webp']],
@@ -249,7 +255,13 @@ function fire(room, slot, r, c) {
           const rival = room.players[1 - index];
           const won = index === slot;
           const reward = rewardFor(room.rewardSettings, 'pvp', room.rank.id, won);
-          player.results.push({ id, rank: room.rank.id, won, reward, opponent: { id: rival.profileId, name: rival.name } });
+          const result = { id, rank: room.rank.id, won, reward, opponent: { id: rival.profileId, name: rival.name } };
+          player.results.push(result);
+          try {
+            accounts.recordOnline(player.accountId, result);
+          } catch (error) {
+            console.error('Account progress write failed', error.code ?? error.name);
+          }
           if (player.results.length > 8) player.results.shift();
         }
       }
@@ -264,6 +276,7 @@ function specialSnapshot(room, slot, now, cursor) {
   const includeGrid = cursor?.round !== room.round || cursor?.phase !== room.phase || cursor?.shots !== shotCount;
   return {
     slot, code: room.code, rankId: room.rank.id, round: room.round, phase: room.phase, shotCount,
+    ...(cursor?.round !== room.round && room.chart.sectors ? { sectors: room.chart.sectors } : {}),
     ready: Boolean(room.players[slot].fleet),
     myTurn: room.phase === 'battle' && game.turn === slot,
     battle: game && special.view(game, slot, includeGrid),
@@ -343,7 +356,7 @@ function snapshot(room, slot, now, cursor) {
   };
 }
 
-function roomRequest(input) {
+function roomRequest(input, account) {
   const { action, token, round } = input;
   let code = input.code;
   if (action === "create") {
@@ -377,7 +390,13 @@ function roomRequest(input) {
       const rank = variant === special.MODE ? special.scenario(rankId) : RANKS.find(item => item.id === rankId);
       if (!rank) throw new RequestError(400, 'Выберите звание.');
       room = { code, rank, variant, players: Array(rank.players ?? 2).fill(null), host: 0, public: input.publicRoom === true };
-      if (variant === special.MODE) room.chart = special.layout(rank);
+      if (variant === special.MODE) {
+        try {
+          room.chart = special.verifySectors(rank, input.sectors ?? null);
+        } catch (error) {
+          throw new RequestError(422, error.message);
+        }
+      }
       reset(room);
       rooms.set(code, room);
     }
@@ -389,7 +408,8 @@ function roomRequest(input) {
     const sessionToken = randomBytes(24).toString('hex');
     const profileId = typeof input.profileId === 'string' &&
       /^(?:[a-f0-9]{32}|[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.test(input.profileId) ? input.profileId : null;
-    room.players[slot] = { name, profileId, profile: normalizeDisplayProfile(input.playerProfile),
+    room.players[slot] = { name: account?.data.nickname || name, profileId: account?.id || profileId, accountId: account?.id,
+      profile: normalizeDisplayProfile(input.playerProfile),
       token: sessionToken, joined: now, seen: now, fleet: null, results: [], challengeStep: 0 };
     if (room.host < 0) room.host = slot;
     return { token: sessionToken, state: snapshot(room, slot, now) };
@@ -548,6 +568,8 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
   }
   const pathname = rawPath.startsWith(basePath + "/") ? rawPath.slice(basePath.length) : rawPath;
   try {
+    const query = new URLSearchParams(queryIndex < 0 ? '' : req.url.slice(queryIndex + 1));
+    if (await accounts.handle(req, res, pathname, query)) return;
     if (pathname === '/api/rewards' && req.method === 'GET') {
       json(res, 200, { settings: rewardSettings, editable: Boolean(rewardEditorOrigin(req)) });
       return;
@@ -580,6 +602,7 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
       const query = queryIndex < 0 ? '' : req.url.slice(queryIndex + 1);
       const requestedMode = new URLSearchParams(query).get('mode');
       if (retiredModes.has(requestedMode)) throw new RequestError(410, 'Эта игра закрыта. Выберите доступный режим.');
+      const allPublic = requestedMode === 'public';
       const variant = variantOf(requestedMode);
       const now = Date.now();
       if (variant === 'algebra' && (!algebra.isOpen(now) || !validAlgebraKey(req.headers['x-algebra-key']))) {
@@ -588,13 +611,13 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
       }
       const available = [];
       for (const [code, room] of rooms) {
-        if (!room.public || room.variant !== variant) continue;
+        if (!room.public || (allPublic ? room.variant === 'algebra' : room.variant !== variant)) continue;
         prune(code, room, now);
         const host = room.players[room.host];
         const seats = room.players.length;
         const occupied = room.players.filter(Boolean).length;
         if (room.phase === 'setup' && online(host, now) && occupied < seats) {
-          available.push({ code, rankId: room.rank.id, host: host.name, seats, occupied });
+          available.push({ code, variant: room.variant, rankId: room.rank.id, host: host.name, seats, occupied });
         }
       }
       json(res, 200, { rooms: available });
@@ -606,7 +629,8 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
         throw new RequestError(415, 'Требуется запрос JSON с сайта игры.');
       }
       const input = await readJson(req);
-      const result = roomRequest(input);
+      const account = ['create', 'join'].includes(input.action) ? accounts.session(req)?.user : null;
+      const result = roomRequest(input, account);
       if (result.token) result.inviteBase = invitationBase(req);
       json(res, 200, result);
       return;
