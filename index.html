@@ -2744,6 +2744,7 @@ body {
 
     let selectedRankId = 'matros';
     let selectedVariant = 'classic';
+    const retiredModes = new Set(['triton', 'convoy', 'special']);
     let specialFormat = null;
     let selectedSpecialId = null;
     const lobbyVariant = () => selectedVariant === 'classic' && selectedSpecialId ? 'special' : selectedVariant;
@@ -2850,7 +2851,7 @@ body {
     async function refreshPublicRooms() {
       if (publicRoomsPending || document.getElementById('screen-lobby').hidden) return;
       publicRoomsPending = true;
-      const listMode = selectedVariant === 'algebra' ? 'algebra' : 'public';
+      const listMode = lobbyVariant();
       const list = document.getElementById('public-room-list');
       let markup;
       try {
@@ -2863,6 +2864,7 @@ body {
         if (!response.ok) throw new Error('Room list unavailable');
         const { rooms } = await response.json();
         markup = rooms.map(({ code, variant = listMode === 'algebra' ? 'algebra' : 'classic', rankId, host, seats, occupied }) => {
+          if (retiredModes.has(variant)) return '';
           const rank = variant === 'special' ? window.captainSpecial.scenario(rankId) : RANKS.find(item => item.id === rankId);
           if (!rank || !ROOM_CODE_PATTERN.test(code)) return '';
           const capacity = Number.isInteger(seats) && Number.isInteger(occupied) ? ' · ' + occupied + '/' + seats : '';
@@ -2873,7 +2875,7 @@ body {
       } finally {
         publicRoomsPending = false;
       }
-      if ((selectedVariant === 'algebra' ? 'algebra' : 'public') !== listMode) {
+      if (lobbyVariant() !== listMode) {
         refreshPublicRooms();
         return;
       }
@@ -3022,7 +3024,7 @@ body {
       const details = document.getElementById('special-ranks');
       const practice = document.getElementById('btn-practice');
       const roomLabel = document.getElementById('lobby-room-label');
-      if (selectedVariant !== 'classic') {
+      if (selectedVariant !== 'classic' || retiredModes.has('special')) {
         details.hidden = true;
         practice.textContent = 'Практика с ботом';
         roomLabel.textContent = 'Код комнаты (для игры вдвоём с разных устройств)';
@@ -3064,6 +3066,7 @@ body {
     }
 
     function selectSpecial(id) {
+      if (retiredModes.has('special')) return;
       const config = window.captainSpecial.scenario(id);
       if (!config) return;
       selectedSpecialId = id;
@@ -3172,6 +3175,7 @@ body {
     }
 
     function canPlayVariant(variant) {
+      if (retiredModes.has(variant)) return false;
       if (variant !== 'algebra' || captainAlgebra.isOpen()) return true;
       showAlgebraClosed();
       return false;
@@ -3325,7 +3329,7 @@ body {
       const params = new URLSearchParams(location.search);
       const invitation = params.get('room')?.trim().toUpperCase();
       const invitedMode = params.get('mode');
-      if (['triton', 'convoy'].includes(invitedMode)) {
+      if (retiredModes.has(invitedMode)) {
         document.getElementById('retired-mode-notice').hidden = false;
         showScreen('screen-games');
       } else if (ROOM_CODE_PATTERN.test(invitation || '')) {

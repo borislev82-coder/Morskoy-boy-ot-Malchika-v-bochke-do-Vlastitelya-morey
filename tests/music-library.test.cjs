@@ -7,8 +7,8 @@ const { tracks, tracksForRank, musicCycleForRank } = require('../music-library')
 const { RANKS, getFleetSpecForSize } = require('../rules');
 
 test('rank playlists follow entry and exit boundaries', () => {
-  assert.equal(tracks.length, 8);
-  for (const [rank, expected] of [['morskaya_svinka',1],['yungenysh',1],['salaga',2],['yunga',2],['matros',3],['kanonir',4],['botsman',6],['kvartirmeyster',7],['pirate_king',7]]) {
+  assert.equal(tracks.length, 11);
+  for (const [rank, expected] of [['morskaya_svinka',1],['yungenysh',1],['salaga',2],['yunga',2],['matros',3],['kanonir',4],['botsman',6],['kvartirmeyster',7],['kapitan',7],['komandor',8],['admiral',8],['gross_admiral',9],['lord_admiral',9],['pirate_king',10]]) {
     assert.equal(tracksForRank(rank).length, expected, rank);
   }
   for (const track of tracks.filter(track => !track.until)) {

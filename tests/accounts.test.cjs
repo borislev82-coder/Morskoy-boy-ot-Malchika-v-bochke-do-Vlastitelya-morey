@@ -106,7 +106,7 @@ test('the real callback protocol, persistent sessions and separate players use t
   assert.equal((await call('/api/account', { method: 'POST', cookie: first, operations, from: 'http://other.invalid' })).status, 403);
   assert.equal((await call('/api/account', { method: 'POST', cookie: first, operations })).status, 200);
   await call('/api/account', { method: 'POST', cookie: first, operations });
-  accounts.recordOnline(identity, { id: 'server-battle-confirmed', rank: 'morskaya_svinka', won: true, opponent: { name: 'Капитан 2' } });
+  await accounts.recordOnline(identity, { id: 'server-battle-confirmed', rank: 'morskaya_svinka', won: true, opponent: { name: 'Капитан 2' } });
   const shared = await get(second);
   assert.equal(shared.nickname, 'Старый капитан');
   assert.equal(shared.profile.avatar, 'sailor');
@@ -121,4 +121,49 @@ test('the real callback protocol, persistent sessions and separate players use t
   assert.equal((await call('/api/account/logout', { method: 'POST', cookie: first })).status, 200);
   assert.equal((await get(first)).account, null);
   assert.equal((await get(second)).account.id, identity);
+});
+
+test('Redis storage preserves simultaneous profile updates and expires sessions', async () => {
+  const { redisStore } = require('../accounts-store');
+  const data = new Map();
+  const expiry = new Map();
+  const fetcher = async (url, options) => {
+    assert.equal(url.origin, 'https://redis.example');
+    assert.equal(options.headers.Authorization, 'Bearer test-key');
+    const [verb, ...args] = JSON.parse(options.body);
+    let result;
+    switch (verb) {
+      case 'PING': result = 'PONG'; break;
+      case 'GET': result = data.get(args[0]) ?? null; break;
+      case 'SET':
+        data.set(args[0], args[1]);
+        if (args[2] === 'EX') expiry.set(args[0], args[3]);
+        result = 'OK';
+        break;
+      case 'EVAL': {
+        const [, keyCount, key, expected, value] = args;
+        assert.equal(keyCount, 1);
+        result = (data.get(key) ?? '') === expected ? 1 : 0;
+        if (result) data.set(key, value);
+        break;
+      }
+      case 'DEL': result = Number(data.delete(args[0])); break;
+      default: throw new Error('Unexpected storage command');
+    }
+    return Response.json({ result });
+  };
+  const storage = () => redisStore('https://redis.example', 'test-key', fetcher);
+  const first = storage();
+  const second = storage();
+  assert.equal(await first.check(), 'PONG');
+  await Promise.all([
+    first.update('account-demo', record => ({ ...record, nickname: 'Янтарь' })),
+    second.update('account-demo', record => ({ ...record, xp: 15 }))
+  ]);
+  assert.deepEqual(await storage().get('account-demo'), { nickname: 'Янтарь', xp: 15 });
+  await first.put('session-demo', { id: 'demo' }, 90);
+  assert.equal([...expiry.values()][0], 90);
+  assert.deepEqual(await second.get('session-demo'), { id: 'demo' });
+  await second.remove('session-demo');
+  assert.equal(await first.get('session-demo'), null);
 });

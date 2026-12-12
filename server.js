@@ -50,7 +50,7 @@ const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 const codePattern = /^[A-Z0-9]{4,10}$/;
 const tokenPattern = /^[a-f0-9]{48}$/;
 const online = (player, now) => Boolean(player && now - player.seen < onlineMs);
-const retiredModes = new Set(['triton', 'convoy']);
+const retiredModes = new Set(['triton', 'convoy', special.MODE]);
 const variantOf = value => ['algebra', special.MODE].includes(value) ? value : 'classic';
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -226,7 +226,7 @@ function validateFleet(size, height, placements) {
   return { ships, own, shipIndices, afloat: ships.length, revealed: grid(size, height) };
 }
 
-function fire(room, slot, r, c) {
+function fire(room, slot, r, c, writes) {
   const opponent = room.players[1 - slot];
   const { own, revealed, ships, shipIndices } = opponent.fleet;
   if (!Number.isInteger(r) || !Number.isInteger(c) || own[r]?.[c] === undefined || revealed[r][c]) {
@@ -257,11 +257,9 @@ function fire(room, slot, r, c) {
           const reward = rewardFor(room.rewardSettings, 'pvp', room.rank.id, won);
           const result = { id, rank: room.rank.id, won, reward, opponent: { id: rival.profileId, name: rival.name } };
           player.results.push(result);
-          try {
-            accounts.recordOnline(player.accountId, result);
-          } catch (error) {
+          if (player.accountId) writes.push(accounts.recordOnline(player.accountId, result).catch(error => {
             console.error('Account progress write failed', error.code ?? error.name);
-          }
+          }));
           if (player.results.length > 8) player.results.shift();
         }
       }
@@ -356,7 +354,7 @@ function snapshot(room, slot, now, cursor) {
   };
 }
 
-function roomRequest(input, account) {
+async function roomRequest(input, account) {
   const { action, token, round } = input;
   let code = input.code;
   if (action === "create") {
@@ -483,11 +481,13 @@ function roomRequest(input, account) {
           return { state: snapshot(room, slot, now, input.cursor), correct: false };
         }
       }
-      fire(room, slot, input.r, input.c);
+      const writes = [];
+      fire(room, slot, input.r, input.c, writes);
       if (room.variant === 'algebra') {
         self.challengeStep++;
         self.challenge = null;
       }
+      if (writes.length) await Promise.all(writes);
       break;
     }
     case 'rematch':
@@ -602,7 +602,6 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
       const query = queryIndex < 0 ? '' : req.url.slice(queryIndex + 1);
       const requestedMode = new URLSearchParams(query).get('mode');
       if (retiredModes.has(requestedMode)) throw new RequestError(410, 'Эта игра закрыта. Выберите доступный режим.');
-      const allPublic = requestedMode === 'public';
       const variant = variantOf(requestedMode);
       const now = Date.now();
       if (variant === 'algebra' && (!algebra.isOpen(now) || !validAlgebraKey(req.headers['x-algebra-key']))) {
@@ -611,7 +610,7 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
       }
       const available = [];
       for (const [code, room] of rooms) {
-        if (!room.public || (allPublic ? room.variant === 'algebra' : room.variant !== variant)) continue;
+        if (!room.public || room.variant !== variant) continue;
         prune(code, room, now);
         const host = room.players[room.host];
         const seats = room.players.length;
@@ -629,8 +628,8 @@ const server = http.createServer({ requestTimeout: 15_000, headersTimeout: 10_00
         throw new RequestError(415, 'Требуется запрос JSON с сайта игры.');
       }
       const input = await readJson(req);
-      const account = ['create', 'join'].includes(input.action) ? accounts.session(req)?.user : null;
-      const result = roomRequest(input, account);
+      const account = ['create', 'join'].includes(input.action) ? (await accounts.session(req))?.user : null;
+      const result = await roomRequest(input, account);
       if (result.token) result.inviteBase = invitationBase(req);
       json(res, 200, result);
       return;

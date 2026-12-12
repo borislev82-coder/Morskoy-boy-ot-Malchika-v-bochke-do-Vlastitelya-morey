@@ -1,9 +1,9 @@
 'use strict';
 
-const fs = require('node:fs');
 const path = require('node:path');
 const { createHash, createPublicKey, randomBytes, verify } = require('node:crypto');
 const profile = require('./profile');
+const { diskStore, redisStore } = require('./accounts-store');
 
 const endpoints = {
   authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
@@ -106,13 +106,15 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
   const redirect = env.GOOGLE_REDIRECT_URI ? new URL(env.GOOGLE_REDIRECT_URI) : null;
   const live = Boolean(redirect && !['localhost', '127.0.0.1', '[::1]'].includes(redirect.hostname));
   const directory = path.resolve(env.ACCOUNTS_DIR ?? path.join(__dirname, 'account-data'));
-  const enabled = Boolean(clientId && secret && redirect && (!live || env.ACCOUNTS_DIR));
+  const remote = Boolean(env.ACCOUNTS_REDIS_URL && env.ACCOUNTS_REDIS_TOKEN);
+  const enabled = Boolean(clientId && secret && redirect && (!live || env.ACCOUNTS_DIR || remote));
   if (redirect && (redirect.username || redirect.password || redirect.search || redirect.hash ||
       redirect.pathname !== basePath + '/auth/google/callback' ||
       !['http:', 'https:'].includes(redirect.protocol) || (live && redirect.protocol !== 'https:'))) {
     throw new Error('GOOGLE_REDIRECT_URI must be the game URL followed by /auth/google/callback');
   }
-  if (enabled) fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const store = enabled && (remote ? redisStore(env.ACCOUNTS_REDIS_URL, env.ACCOUNTS_REDIS_TOKEN, fetcher)
+    : diskStore(directory));
 
   const root = basePath + '/';
   const flows = new Map();
@@ -123,27 +125,16 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
     Math.floor(ms / 1000) + (redirect?.protocol === 'https:' ? '; Secure' : '');
   const value = (req, name) => (req.headers.cookie ?? '').split(';').map(part => part.trim())
     .find(part => part.startsWith(name + '='))?.slice(name.length + 1);
-  const file = (kind, id) => path.join(directory, kind + '-' + id + '.json');
-  function read(kind, id) {
-    try { return JSON.parse(fs.readFileSync(file(kind, id), 'utf8')); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; return null; }
-  }
-  function save(kind, id, data) {
-    const dest = file(kind, id);
-    const temp = dest + '.' + randomBytes(6).toString('hex') + '.tmp';
-    try {
-      fs.writeFileSync(temp, JSON.stringify(data), { mode: 0o600 });
-      fs.renameSync(temp, dest);
-    } finally { fs.rmSync(temp, { force: true }); }
-  }
-  function session(req) {
+  const accountKey = id => 'account-' + id;
+  const sessionKey = id => 'session-' + id;
+  async function session(req) {
     if (!enabled) return null;
     const token = value(req, sessionCookie);
     if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
     const sid = hash(token);
-    const record = read('session', sid);
+    const record = await store.get(sessionKey(sid));
     if (!record || record.expires <= clock()) return null;
-    const user = read('account', record.id);
+    const user = await store.get(accountKey(record.id));
     return user && { sid, user };
   }
 
@@ -188,11 +179,11 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
     };
   }
 
-  function recordOnline(id, result) {
-    if (!id || !/^[a-f0-9]{32}$/.test(id)) return;
-    const user = read('account', id);
-    if (!user) return;
-    if (profile.record(user.data.profile, { ...result, mode: 'pvp' })) save('account', id, user);
+  async function recordOnline(id, result) {
+    if (!enabled || !id || !/^[a-f0-9]{32}$/.test(id)) return;
+    await store.update(accountKey(id), user => {
+      if (user && profile.record(user.data.profile, { ...result, mode: 'pvp' })) return user;
+    });
   }
 
   function apply(user, input) {
@@ -228,7 +219,6 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
       data.synced.push(op.id);
       synced.add(op.id);
     }
-    save('account', user.id, user);
     return true;
   }
 
@@ -240,6 +230,8 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
         go(res, redirect.origin + root + 'auth/google');
         return true;
       }
+      try { await store.check?.(); }
+      catch { go(res, root + '?account=failed'); return true; }
       const now = clock();
       cleanFlows(now);
       if (flows.size >= 500) { reply(res, 503, { error: 'Попробуйте войти через минуту.' }); return true; }
@@ -277,14 +269,14 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
         const { id_token } = await response.json();
         const claims = await verifyGoogle(id_token, { clientId, nonce: flow.nonce, keyFor, now: clock() });
         const id = hash('google:' + claims.sub).slice(0, 32);
-        const current = read('account', id);
-        const user = { id, name: clean(claims.name, 100), email: claims.email_verified === true ? clean(claims.email, 254) : '',
-          data: current?.data ?? { profile: initialProfile(null, id, clock()), nickname: '', preferences: {}, synced: [], initialized: false } };
-        save('account', id, user);
-        const old = session(req);
-        if (old) fs.rmSync(file('session', old.sid), { force: true });
+        await store.update(accountKey(id), current => ({
+          id, name: clean(claims.name, 100), email: claims.email_verified === true ? clean(claims.email, 254) : '',
+          data: current?.data ?? { profile: initialProfile(null, id, clock()), nickname: '', preferences: {}, synced: [], initialized: false }
+        }));
+        const old = await session(req);
+        if (old) await store.remove(sessionKey(old.sid));
         const token = random();
-        save('session', hash(token), { id, expires: clock() + sessionAge });
+        await store.put(sessionKey(hash(token)), { id, expires: clock() + sessionAge }, sessionAge / 1000);
         go(res, root + '?account=ok', [gone, cookie(sessionCookie, token, sessionAge)]);
       } catch {
         go(res, root + '?account=failed', gone);
@@ -292,7 +284,7 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
       return true;
     }
     if (route === '/api/account' && req.method === 'GET') {
-      reply(res, 200, payload(session(req)?.user));
+      reply(res, 200, payload((await session(req))?.user));
       return true;
     }
     if (req.method !== 'POST' || !route.startsWith('/api/account')) { reply(res, 405, {}); return true; }
@@ -301,10 +293,10 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
       reply(res, 403, { error: 'Откройте профиль на адресе игрового сервера.' });
       return true;
     }
-    const current = session(req);
+    const current = await session(req);
     if (!current) { reply(res, 401, { error: 'Войдите в аккаунт заново.' }); return true; }
     if (route === '/api/account/logout') {
-      fs.rmSync(file('session', current.sid), { force: true });
+      await store.remove(sessionKey(current.sid));
       reply(res, 200, { ok: true }, cookie(sessionCookie, '', 0));
       return true;
     }
@@ -317,8 +309,10 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
     if (size > 750_000) { reply(res, 413, { error: 'Профиль слишком большой.' }); return true; }
     let body;
     try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { reply(res, 400, {}); return true; }
-    const user = read('account', current.user.id);
-    if (!body || !apply(user, body)) { reply(res, 422, { error: 'Некорректное обновление профиля.' }); return true; }
+    const user = body && await store.update(accountKey(current.user.id), saved => {
+      if (saved && apply(saved, body)) return saved;
+    });
+    if (!user) { reply(res, 422, { error: 'Некорректное обновление профиля.' }); return true; }
     reply(res, 200, payload(user));
     return true;
   }

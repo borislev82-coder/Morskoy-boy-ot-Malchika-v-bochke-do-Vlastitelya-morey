@@ -1,5 +1,5 @@
 const cachePrefix = 'captain-battleship:' + self.registration.scope + ':';
-const CACHE_NAME = cachePrefix + 'v26.2.1';
+const CACHE_NAME = cachePrefix + 'v26.3.0';
 const ASSETS = [
   './', './index.html', './rules.js', './music-library.js', './room.js', './profile.js', './account-client.js', './algebra.js', './manifest.json',
   './algebra-bank.js', './algebra-visual.js',
