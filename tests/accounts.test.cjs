@@ -143,7 +143,8 @@ test('Redis storage preserves simultaneous profile updates and expires sessions'
       case 'EVAL': {
         const [, keyCount, key, expected, value] = args;
         assert.equal(keyCount, 1);
-        result = (data.get(key) ?? '') === expected ? 1 : 0;
+        assert.notEqual(expected, '', 'The REST compare argument must be nonempty');
+        result = (data.get(key) ?? 'null') === expected ? 1 : 0;
         if (result) data.set(key, value);
         break;
       }

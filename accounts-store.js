@@ -32,9 +32,11 @@ function diskStore(directory) {
 
 const compareAndSet = [
   "local old = redis.call('GET', KEYS[1])",
-  "if (old or '') ~= ARGV[1] then return 0 end",
-  "redis.call('SET', KEYS[1], ARGV[2])",
-  "return 1"
+  "if (old or 'null') == ARGV[1] then",
+  "  redis.call('SET', KEYS[1], ARGV[2])",
+  "  return 1",
+  "end",
+  "return 0"
 ].join('\n');
 
 function redisStore(url, token, fetcher) {
@@ -66,7 +68,7 @@ function redisStore(url, token, fetcher) {
         const raw = await command('GET', remoteKey);
         const next = change(JSON.parse(raw));
         if (next === undefined) return undefined;
-        if (await command('EVAL', compareAndSet, 1, remoteKey, raw ?? '', JSON.stringify(next))) return next;
+        if (await command('EVAL', compareAndSet, 1, remoteKey, raw ?? 'null', JSON.stringify(next))) return next;
       }
       throw new Error('Account update conflicted');
     }

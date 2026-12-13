@@ -259,6 +259,7 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
         return true;
       }
       flows.delete(state);
+      let step = 'token exchange';
       try {
         const response = await fetcher(endpoints.token, {
           method: 'POST', signal: AbortSignal.timeout(10_000), redirect: 'error',
@@ -267,18 +268,22 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
         });
         if (!response.ok) throw new Error('Google authorization exchange failed');
         const { id_token } = await response.json();
+        step = 'identity verification';
         const claims = await verifyGoogle(id_token, { clientId, nonce: flow.nonce, keyFor, now: clock() });
         const id = hash('google:' + claims.sub).slice(0, 32);
+        step = 'profile storage';
         await store.update(accountKey(id), current => ({
           id, name: clean(claims.name, 100), email: claims.email_verified === true ? clean(claims.email, 254) : '',
           data: current?.data ?? { profile: initialProfile(null, id, clock()), nickname: '', preferences: {}, synced: [], initialized: false }
         }));
+        step = 'session storage';
         const old = await session(req);
         if (old) await store.remove(sessionKey(old.sid));
         const token = random();
         await store.put(sessionKey(hash(token)), { id, expires: clock() + sessionAge }, sessionAge / 1000);
         go(res, root + '?account=ok', [gone, cookie(sessionCookie, token, sessionAge)]);
       } catch {
+        console.warn('Google sign-in failed during ' + step);
         go(res, root + '?account=failed', gone);
       }
       return true;
