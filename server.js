@@ -55,6 +55,8 @@ const variantOf = value => ['algebra', special.MODE].includes(value) ? value : '
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
+  ['/privacy.html', ['privacy.html', 'text/html; charset=utf-8']],
+  ['/terms.html', ['terms.html', 'text/html; charset=utf-8']],
   ['/rules.js', ['rules.js', 'text/javascript; charset=utf-8']],
   ['/music-library.js', ['music-library.js', 'text/javascript; charset=utf-8']],
   ['/room.js', ['room.js', 'text/javascript; charset=utf-8']],
