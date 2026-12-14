@@ -7,19 +7,31 @@ const { tracks, tracksForRank, musicCycleForRank } = require('../music-library')
 const { RANKS, getFleetSpecForSize } = require('../rules');
 
 test('rank playlists follow entry and exit boundaries', () => {
-  assert.equal(tracks.length, 11);
-  for (const [rank, expected] of [['morskaya_svinka',1],['yungenysh',1],['salaga',2],['yunga',2],['matros',3],['kanonir',4],['botsman',6],['kvartirmeyster',7],['kapitan',7],['komandor',8],['admiral',8],['gross_admiral',9],['lord_admiral',9],['pirate_king',10]]) {
+  assert.equal(tracks.length, 19);
+  for (const [rank, expected] of [['morskaya_svinka',1],['yungenysh',6],['salaga',7],['yunga',7],['matros',3],['kanonir',4],['botsman',6],['kvartirmeyster',7],['kapitan',7],['komandor',9],['admiral',10],['gross_admiral',11],['lord_admiral',11],['pirate_king',13]]) {
     assert.equal(tracksForRank(rank).length, expected, rank);
   }
   for (const track of tracks.filter(track => !track.until)) {
     const firstRank = RANKS.findIndex(rank => rank.id === track.from);
     for (const rank of RANKS.slice(firstRank)) assert(tracksForRank(rank.id).includes(track));
   }
-  for (const rank of ['morskaya_svinka','yungenysh']) {
-    assert.deepEqual(tracksForRank(rank).map(track=>track.file),['whatsapp-track-3.mp3']);
+  assert.deepEqual(tracksForRank('morskaya_svinka').map(track => track.file), ['whatsapp-track-3.mp3']);
+  const juniorTracks = new Set([
+    'through-the-knot.mp3', 'through-a-wooden-seam.mp3', 'midday-on-the-cobblestones.mp3',
+    'an-afternoon-without-words.mp3', 'the-first-knot.mp3'
+  ]);
+  for (const { id } of RANKS) {
+    const available = tracksForRank(id).map(track => track.file).filter(file => juniorTracks.has(file));
+    assert.deepEqual(available, ['yungenysh', 'salaga', 'yunga'].includes(id) ? [...juniorTracks] : [], id);
   }
-  assert.deepEqual(tracksForRank('salaga').map(track => track.file), ['whatsapp-track-3.mp3','stomping-through-the-gale.mp3']);
-  assert.deepEqual(tracksForRank('yunga').map(track => track.file), ['stomping-through-the-gale.mp3','salt-and-timber.mp3']);
+  for (const [file, start] of [
+    ['cold-meridian.mp3', 'komandor'],
+    ['the-weight-of-sand.mp3', 'admiral'],
+    ['beacon-for-the-lost.mp3', 'pirate_king']
+  ]) {
+    const availableAt = RANKS.filter(({ id }) => tracksForRank(id).some(track => track.file === file));
+    assert.deepEqual(availableAt, RANKS.slice(RANKS.findIndex(({ id }) => id === start)), file);
+  }
   const yungaIndex = RANKS.findIndex(rank => rank.id === 'yunga');
   for (const rank of RANKS.slice(yungaIndex)) assert(!tracksForRank(rank.id).includes(tracks[0]));
   assert.deepEqual(tracksForRank(null), []);

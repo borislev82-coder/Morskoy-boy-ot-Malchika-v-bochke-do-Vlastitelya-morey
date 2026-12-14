@@ -14,7 +14,15 @@
     { file: 'the-sunken-maw.mp3', title: 'The Sunken Maw', from: 'kvartirmeyster' },
     { file: 'the-weight-of-the-order.mp3', title: 'Вес приказа', from: 'komandor' },
     { file: 'lamps-for-the-absent.mp3', title: 'Огни для тех, кто не вернулся', from: 'gross_admiral' },
-    { file: 'a-crown-left-ashore.mp3', title: 'Корона, оставленная на берегу', from: 'pirate_king' }
+    { file: 'a-crown-left-ashore.mp3', title: 'Корона, оставленная на берегу', from: 'pirate_king' },
+    { file: 'through-the-knot.mp3', title: 'Through the Knot', from: 'yungenysh', until: 'matros' },
+    { file: 'through-a-wooden-seam.mp3', title: 'Through a Wooden Seam', from: 'yungenysh', until: 'matros' },
+    { file: 'midday-on-the-cobblestones.mp3', title: 'Midday on the Cobblestones', from: 'yungenysh', until: 'matros' },
+    { file: 'an-afternoon-without-words.mp3', title: 'An Afternoon Without Words', from: 'yungenysh', until: 'matros' },
+    { file: 'the-first-knot.mp3', title: 'The First Knot', from: 'yungenysh', until: 'matros' },
+    { file: 'cold-meridian.mp3', title: 'Cold Meridian', from: 'komandor' },
+    { file: 'the-weight-of-sand.mp3', title: 'The Weight of Sand', from: 'admiral' },
+    { file: 'beacon-for-the-lost.mp3', title: 'Beacon for the Lost', from: 'pirate_king' }
   ];
   const levels = new Map(RANKS.map(({ id }, index) => [id,index]));
 
