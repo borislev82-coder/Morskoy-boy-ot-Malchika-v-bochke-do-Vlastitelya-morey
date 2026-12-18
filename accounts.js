@@ -118,6 +118,9 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
 
   const root = basePath + '/';
   const flows = new Map();
+  const onlineWrites = new Map();
+  let onlineRetry;
+  let retryDelay = 1000;
   let keys = new Map();
   let keysUntil = 0;
   let keysPending;
@@ -179,12 +182,87 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
     };
   }
 
-  async function recordOnline(id, result) {
-    if (!enabled || !id || !/^[a-f0-9]{32}$/.test(id)) return;
+  async function persistOnline(id, result) {
     await store.update(accountKey(id), user => {
-      if (user && profile.record(user.data.profile, { ...result, mode: 'pvp' })) return user;
+      if (user && profile.record(user.data.profile, { ...result, mode: 'pvp' })) {
+        user.data.initialized = true;
+        return user;
+      }
     });
   }
+
+  function retryOnlineWrites() {
+    if (onlineRetry || !onlineWrites.size) return;
+    onlineRetry = setTimeout(async () => {
+      onlineRetry = null;
+      for (const [key, entry] of onlineWrites) {
+        try {
+          await persistOnline(entry.id, entry.result);
+          onlineWrites.delete(key);
+        } catch { /* keep the verified result for a later retry */ }
+      }
+      retryDelay = onlineWrites.size ? Math.min(30_000, retryDelay * 2) : 1000;
+      retryOnlineWrites();
+    }, retryDelay);
+    onlineRetry.unref?.();
+  }
+
+  async function recordOnline(id, result) {
+    if (!enabled || !id || !/^[a-f0-9]{32}$/.test(id) || !result?.id) return;
+    const key = id + ':' + result.id;
+    try {
+      await persistOnline(id, result);
+      onlineWrites.delete(key);
+    } catch (error) {
+      onlineWrites.set(key, { id, result });
+      retryOnlineWrites();
+      console.warn('Account battle save deferred:', error.name);
+    }
+  }
+
+  function hasProgress(value) {
+    return value.xp > 0 || value.results?.length > 0 ||
+      ['bot', 'pvp'].some(mode => Object.values(value[mode] ?? {}).some(stat => stat.wins || stat.losses));
+  }
+
+  function adoptGuest(user, input) {
+    const { data } = user;
+    if (data.initialized) return;
+    if (!hasProgress(data.profile)) {
+      const imported = initialProfile(input.profile, user.id, clock());
+      if (data.profile.avatar !== 'captain') imported.avatar = data.profile.avatar;
+      imported.nicknameChanged = Math.max(imported.nicknameChanged ?? 0, data.profile.nicknameChanged ?? 0) || null;
+      data.profile = imported;
+    }
+    data.nickname ||= nickname(input.nickname);
+    for (const [key, value] of Object.entries(input.preferences ?? {})) {
+      if (preference(key, value) && !Object.hasOwn(data.preferences, key)) data.preferences[key] = value;
+    }
+    data.initialized = true;
+  }
+
+  function hasGuestSnapshot(input) {
+    return Boolean(input && (typeof input.profile === 'string' || nickname(input.nickname) ||
+      Object.entries(input.preferences ?? {}).some(([key, value]) => preference(key, value))));
+  }
+
+  async function readBody(req) {
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size <= 750_000) chunks.push(chunk);
+    }
+    if (size > 750_000) return { status: 413, error: 'Профиль слишком большой.' };
+    try {
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      return body && typeof body === 'object' && !Array.isArray(body) ? { body } : { status: 400 };
+    } catch { return { status: 400 }; }
+  }
+
+  const sameOrigin = req => Boolean(redirect && req.headers.origin === redirect.origin &&
+    req.headers['sec-fetch-site'] !== 'cross-site' &&
+    req.headers['content-type']?.split(';')[0] === 'application/json');
 
   function apply(user, input) {
     const { data } = user;
@@ -193,27 +271,25 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
     for (const op of input.operations) {
       if (!op || typeof op.id !== 'string' || !/^[a-zA-Z0-9_-]{16,90}$/.test(op.id)) continue;
       if (synced.has(op.id)) continue;
-      if (op.type === 'import' && !data.initialized) {
-        if (data.profile.results.length === 0) data.profile = initialProfile(op.profile, user.id, clock());
-        data.nickname = nickname(op.nickname);
-        for (const [key, value] of Object.entries(op.preferences ?? {})) {
-          if (preference(key, value)) data.preferences[key] = value;
-        }
-        data.initialized = true;
+      if (op.type === 'import') {
+        if (!data.initialized && hasGuestSnapshot(op)) adoptGuest(user, op);
       } else if (op.type === 'nickname') {
         const name = nickname(op.value);
         if (name && name !== data.nickname && (!data.nickname || clock() >= profile.nextNicknameChange(data.profile))) {
           data.nickname = name;
           data.profile.nicknameChanged = clock();
+          data.initialized = true;
         }
       } else if (op.type === 'avatar' && typeof op.value === 'string' && Object.hasOwn(profile.avatars, op.value)) {
         data.profile.avatar = op.value;
+        data.initialized = true;
       } else if (op.type === 'preference' && preference(op.key, op.value)) {
         data.preferences[op.key] = op.value;
+        data.initialized = true;
       } else if (op.type === 'bot' && typeof op.won === 'boolean' && typeof op.rank === 'string') {
         if (Object.hasOwn(profile.defaultRewards.bot, op.rank)) {
-          profile.record(data.profile, { id: op.id, mode: 'bot', rank: op.rank, won: op.won,
-            reward: profile.rewardFor(botRewards(), 'bot', op.rank, op.won) });
+          if (profile.record(data.profile, { id: op.id, mode: 'bot', rank: op.rank, won: op.won,
+            reward: profile.rewardFor(botRewards(), 'bot', op.rank, op.won) })) data.initialized = true;
         }
       }
       data.synced.push(op.id);
@@ -224,28 +300,47 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
 
   async function handle(req, res, route, query) {
     if (!['/api/account', '/api/account/logout', '/auth/google', '/auth/google/callback'].includes(route)) return false;
-    if (route === '/auth/google' && req.method === 'GET') {
-      if (!enabled) { go(res, root + '?account=unavailable'); return true; }
-      if (req.headers.host?.toLowerCase() !== redirect.host.toLowerCase()) {
-        go(res, redirect.origin + root + 'auth/google');
+    if (route === '/auth/google' && ['GET', 'POST'].includes(req.method)) {
+      const prepare = req.method === 'POST';
+      if (!enabled) {
+        if (prepare) reply(res, 503, { error: 'Вход через Google не настроен.' });
+        else go(res, root + '?account=unavailable');
         return true;
       }
+      if (req.headers.host?.toLowerCase() !== redirect.host.toLowerCase()) {
+        if (prepare) reply(res, 409, { error: 'Откройте игру на основном адресе сервера.' });
+        else go(res, redirect.origin + root + 'auth/google');
+        return true;
+      }
+      let guest;
+      if (prepare) {
+        if (!sameOrigin(req)) { reply(res, 403, { error: 'Откройте профиль на адресе игрового сервера.' }); return true; }
+        const parsed = await readBody(req);
+        if (!parsed.body) { reply(res, parsed.status, { error: parsed.error }); return true; }
+        if (hasGuestSnapshot(parsed.body)) guest = parsed.body;
+      }
       try { await store.check?.(); }
-      catch { go(res, root + '?account=failed'); return true; }
+      catch {
+        if (prepare) reply(res, 503, { error: 'Хранилище аккаунтов временно недоступно. Гостевой прогресс сохранён.' });
+        else go(res, root + '?account=failed');
+        return true;
+      }
       const now = clock();
       cleanFlows(now);
       if (flows.size >= 500) { reply(res, 503, { error: 'Попробуйте войти через минуту.' }); return true; }
       const state = random();
       const verifier = random();
       const nonce = random();
-      flows.set(state, { verifier, nonce, expires: now + flowAge });
+      flows.set(state, { verifier, nonce, guest, expires: now + flowAge });
       const url = new URL(endpoints.authorize);
       url.search = new URLSearchParams({
         client_id: clientId, redirect_uri: redirect.href, response_type: 'code', scope: 'openid email profile',
         state, nonce, code_challenge: createHash('sha256').update(verifier).digest('base64url'),
         code_challenge_method: 'S256', prompt: 'select_account'
       }).toString();
-      go(res, url.href, cookie(flowCookie, state, flowAge));
+      const flowHeader = cookie(flowCookie, state, flowAge);
+      if (prepare) reply(res, 200, { url: url.href }, flowHeader);
+      else go(res, url.href, flowHeader);
       return true;
     }
     if (route === '/auth/google/callback' && req.method === 'GET') {
@@ -272,10 +367,15 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
         const claims = await verifyGoogle(id_token, { clientId, nonce: flow.nonce, keyFor, now: clock() });
         const id = hash('google:' + claims.sub).slice(0, 32);
         step = 'profile storage';
-        await store.update(accountKey(id), current => ({
-          id, name: clean(claims.name, 100), email: claims.email_verified === true ? clean(claims.email, 254) : '',
-          data: current?.data ?? { profile: initialProfile(null, id, clock()), nickname: '', preferences: {}, synced: [], initialized: false }
-        }));
+        await store.update(accountKey(id), current => {
+          const user = {
+            id, name: clean(claims.name, 100), email: claims.email_verified === true ? clean(claims.email, 254) : '',
+            data: current?.data ?? { profile: initialProfile(null, id, clock()), nickname: '', preferences: {}, synced: [], initialized: false }
+          };
+          // Save the initial guest snapshot before issuing the Google session.
+          if (flow.guest && !user.data.initialized) adoptGuest(user, flow.guest);
+          return user;
+        });
         step = 'session storage';
         const old = await session(req);
         if (old) await store.remove(sessionKey(old.sid));
@@ -293,28 +393,25 @@ function createAccounts({ env = process.env, basePath = '', fetcher = fetch, clo
       return true;
     }
     if (req.method !== 'POST' || !route.startsWith('/api/account')) { reply(res, 405, {}); return true; }
-    if (!redirect || req.headers.origin !== redirect.origin || req.headers['sec-fetch-site'] === 'cross-site' ||
-        req.headers['content-type']?.split(';')[0] !== 'application/json') {
+    if (!sameOrigin(req)) {
       reply(res, 403, { error: 'Откройте профиль на адресе игрового сервера.' });
       return true;
     }
     const current = await session(req);
     if (!current) { reply(res, 401, { error: 'Войдите в аккаунт заново.' }); return true; }
+    const parsed = await readBody(req);
+    if (!parsed.body) { reply(res, parsed.status, { error: parsed.error }); return true; }
+    const body = parsed.body;
+    if (body.accountId !== current.user.id) {
+      reply(res, 409, { error: 'Аккаунт в браузере изменился. Обновляем профиль.' });
+      return true;
+    }
     if (route === '/api/account/logout') {
       await store.remove(sessionKey(current.sid));
       reply(res, 200, { ok: true }, cookie(sessionCookie, '', 0));
       return true;
     }
-    const chunks = [];
-    let size = 0;
-    for await (const chunk of req) {
-      size += chunk.length;
-      if (size <= 750_000) chunks.push(chunk);
-    }
-    if (size > 750_000) { reply(res, 413, { error: 'Профиль слишком большой.' }); return true; }
-    let body;
-    try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { reply(res, 400, {}); return true; }
-    const user = body && await store.update(accountKey(current.user.id), saved => {
+    const user = await store.update(accountKey(current.user.id), saved => {
       if (saved && apply(saved, body)) return saved;
     });
     if (!user) { reply(res, 422, { error: 'Некорректное обновление профиля.' }); return true; }

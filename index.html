@@ -2908,10 +2908,16 @@ body {
     function saveBattleResult(result) {
       const save = () => {
         try {
-          const profile = getProfile();
-          if (captainProfile.record(profile, result)) {
-            captainProfile.write(captainAccount.storage, profile);
-            captainAccount.record(result);
+          let recorded;
+          if (captainAccount.info.account) {
+            recorded = captainAccount.record(result);
+          } else {
+            const local = getProfile();
+            recorded = captainProfile.record(local, result);
+            if (recorded) captainProfile.write(captainAccount.storage, local);
+          }
+          if (recorded) {
+            const profile = getProfile();
             if (profileDialog.open) renderProfile();
             if (result.mode === 'pvp' && currentGame?.mode === 'pvp' && currentNetwork) {
               const updated = captainProfile.displayProfile(profile);
@@ -3386,14 +3392,14 @@ body {
       let identityKey;
       let returnNotice = returned === 'failed' ? 'Вход через Google не завершён. Попробуйте ещё раз.' : '';
       const renderAccount = () => {
-        const { account, enabled, pending, error } = captainAccount.info;
+        const { account, enabled, pending, error, ready } = captainAccount.info;
         accountIdentity.hidden = !account;
         accountIdentity.textContent = account ? account.name || account.email || 'Аккаунт Google' : '';
         accountLogin.hidden = Boolean(account);
         accountLogout.hidden = !account;
-        accountStatus.textContent = returnNotice || error || (account
-          ? (pending ? 'Сохраняем изменения…' : 'Профиль сохранён в аккаунте.')
-          : enabled ? 'Сохраните прогресс и настройки в аккаунте.' : 'Вход через Google ещё не настроен на сервере.');
+        accountStatus.textContent = returnNotice || error || (!ready ? 'Загрузка профиля…' : account
+          ? (pending ? 'Сохраняем изменения…' : 'Прогресс сохранён и синхронизирован.')
+          : enabled ? 'Войдите, чтобы автоматически сохранить прогресс и настройки.' : 'Вход через Google ещё не настроен на сервере.');
         const key = (account?.id ?? '') + ':' + (captainAccount.storage.getItem(STORAGE_NICK_KEY) ?? '');
         if (key !== identityKey) {
           identityKey = key;
@@ -3412,10 +3418,19 @@ body {
         await captainAccount.logout();
         accountLogout.disabled = false;
       };
-      accountLogin.onclick = event => {
-        if (captainAccount.info.enabled) return;
+      accountLogin.onclick = async event => {
         event.preventDefault();
-        accountStatus.textContent = 'Вход через Google доступен после настройки игрового сервера.';
+        if (!captainAccount.info.ready) return;
+        returnNotice = '';
+        if (!captainAccount.info.enabled) {
+          accountStatus.textContent = 'Вход через Google доступен после настройки игрового сервера.';
+          return;
+        }
+        if (accountLogin.getAttribute('aria-busy') === 'true') return;
+        accountLogin.setAttribute('aria-busy', 'true');
+        accountStatus.textContent = 'Подготавливаем перенос прогресса…';
+        await captainAccount.login();
+        accountLogin.removeAttribute('aria-busy');
       };
       captainAccount.start();
       renderAccount();
@@ -3452,6 +3467,12 @@ body {
       const gamesForVariant = { special: window.SpecialGame };
 
       function enterRoom(create, listedRoom) {
+        if (!captainAccount.info.ready) {
+          const status = document.getElementById('lobby-error');
+          status.textContent = 'Дождитесь загрузки профиля.';
+          status.hidden = false;
+          return;
+        }
         const variant = listedRoom?.publicVariant || lobbyVariant();
         const rankId = listedRoom?.publicRank || (variant === 'special' ? selectedSpecialId : selectedRankId);
         const sectors = create && variant === 'special' ? window.sectorEditor.active(rankId) : undefined;
@@ -3531,6 +3552,12 @@ body {
         enterRoom(false, button.dataset);
       };
       document.getElementById('btn-practice').onclick = () => {
+        if (!captainAccount.info.ready) {
+          const status = document.getElementById('lobby-error');
+          status.textContent = 'Дождитесь загрузки профиля.';
+          status.hidden = false;
+          return;
+        }
         const variant = lobbyVariant();
         const rankId = variant === 'special' ? selectedSpecialId : selectedRankId;
         const sectors = variant === 'special' ? window.sectorEditor.active(rankId) : undefined;

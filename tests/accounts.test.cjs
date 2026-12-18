@@ -66,13 +66,13 @@ test('the real callback protocol, persistent sessions and separate players use t
   };
   accounts = createAccounts({ env, fetcher, clock });
 
-  const call = (route, { method = 'GET', cookie, operations, from = origin } = {}) =>
+  const call = (route, { method = 'GET', cookie, operations, accountId, body, from = origin } = {}) =>
     fetch(origin + route, { method, redirect: 'manual', headers: { ...(cookie ? { Cookie: cookie } : {}),
       ...(method === 'POST' ? { Origin: from, 'Content-Type': 'application/json' } : {}) },
-      ...(method === 'POST' ? { body: JSON.stringify({ operations }) } : {}) });
-  async function signIn(code, sub) {
-    const begin = await call('/auth/google');
-    const authorize = new URL(begin.headers.get('location'));
+      ...(method === 'POST' ? { body: JSON.stringify(body ?? { operations, accountId }) } : {}) });
+  async function signIn(code, sub, guest) {
+    const begin = await call('/auth/google', guest ? { method: 'POST', body: guest } : {});
+    const authorize = new URL(guest ? (await begin.json()).url : begin.headers.get('location'));
     assert.equal(authorize.hostname, 'accounts.google.com');
     assert.equal(authorize.searchParams.get('scope'), 'openid email profile');
     assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256');
@@ -103,11 +103,12 @@ test('the real callback protocol, persistent sessions and separate players use t
     { id: 'ship-view-update-1', type: 'preference', key: 'captain_board_view', value: 'scheme' },
     { id: 'legal-bot-battle-1', type: 'bot', rank: 'morskaya_svinka', won: true }
   ];
-  assert.equal((await call('/api/account', { method: 'POST', cookie: first, operations, from: 'http://other.invalid' })).status, 403);
-  assert.equal((await call('/api/account', { method: 'POST', cookie: first, operations })).status, 200);
-  await call('/api/account', { method: 'POST', cookie: first, operations });
+  assert.equal((await call('/api/account', { method: 'POST', cookie: first, operations, accountId: identity, from: 'http://other.invalid' })).status, 403);
+  assert.equal((await call('/api/account', { method: 'POST', cookie: another, operations, accountId: identity })).status, 409);
+  assert.equal((await call('/api/account', { method: 'POST', cookie: first, operations, accountId: identity })).status, 200);
+  await call('/api/account', { method: 'POST', cookie: first, operations, accountId: identity });
   await accounts.recordOnline(identity, { id: 'server-battle-confirmed', rank: 'morskaya_svinka', won: true, opponent: { name: 'Капитан 2' } });
-  const shared = await get(second);
+  let shared = await get(second);
   assert.equal(shared.nickname, 'Старый капитан');
   assert.equal(shared.profile.avatar, 'sailor');
   assert.equal(shared.preferences.captain_board_view, 'scheme');
@@ -115,10 +116,49 @@ test('the real callback protocol, persistent sessions and separate players use t
   assert.equal(shared.profile.pvp.morskaya_svinka.wins, 1);
   assert.ok(shared.profile.xp > 17);
   assert.equal((await get(another)).profile.xp, 0);
+  // Simulate a short account-store failure without losing the verified network result.
+  const accountFile = path.join(directory, 'account-' + identity + '.json');
+  const backup = accountFile + '.test-backup';
+  fs.renameSync(accountFile, backup);
+  fs.mkdirSync(accountFile);
+  try {
+    await accounts.recordOnline(identity, { id: 'server-battle-delayed', rank: 'morskaya_svinka', won: true, opponent: { name: 'Капитан 3' } });
+  } finally {
+    fs.rmdirSync(accountFile);
+    fs.renameSync(backup, accountFile);
+  }
+  for (let attempt = 0; attempt < 25; attempt++) {
+    shared = await get(second);
+    if (shared.profile.pvp.morskaya_svinka.wins === 2) break;
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+  assert.equal(shared.profile.pvp.morskaya_svinka.wins, 2);
+  await accounts.recordOnline(identity, { id: 'server-battle-delayed', rank: 'morskaya_svinka', won: true });
+  assert.equal((await get(first)).profile.pvp.morskaya_svinka.wins, 2);
 
+  const migrated = await signIn('login-d', 'captain-d', {
+    profile: JSON.stringify({ xp: 73.5, rating: { points: 125, exponent: null },
+      avatar: 'sailor', results: ['old-local-battle'], bot: { morskaya_svinka: { wins: 3, losses: 1, streak: 2, history: [-1, 1, 2] } } }),
+    nickname: 'Старый профиль', preferences: { captain_board_view: '3d' }
+  });
+  const imported = await get(migrated);
+  assert.equal(imported.initialized, true);
+  assert.equal(imported.profile.xp, 73.5);
+  assert.equal(imported.profile.rating.points, 125);
+  assert.equal(imported.profile.avatar, 'sailor');
+  assert.equal(imported.profile.bot.morskaya_svinka.wins, 3);
+  assert.equal(imported.nickname, 'Старый профиль');
+  assert.equal(imported.preferences.captain_board_view, '3d');
+  const nextDevice = await signIn('login-e', 'captain-d', { profile: '{"xp":999}', nickname: 'Другой гость' });
+  assert.deepEqual((await get(nextDevice)).profile, imported.profile);
+  assert.equal((await get(nextDevice)).nickname, imported.nickname);
+  assert.equal((await call('/api/account', { method: 'POST', cookie: nextDevice, accountId: imported.account.id,
+    operations: [{ id: 'retry-migration-0001', type: 'import', profile: '{"xp":1}', nickname: 'Гость' }] })).status, 200);
+  assert.equal((await get(migrated)).profile.xp, 73.5);
   accounts = createAccounts({ env, fetcher, clock });
   assert.deepEqual((await get(second)).profile, shared.profile);
-  assert.equal((await call('/api/account/logout', { method: 'POST', cookie: first })).status, 200);
+  assert.deepEqual((await get(nextDevice)).profile, imported.profile);
+  assert.equal((await call('/api/account/logout', { method: 'POST', cookie: first, accountId: identity })).status, 200);
   assert.equal((await get(first)).account, null);
   assert.equal((await get(second)).account.id, identity);
 });
